@@ -13,7 +13,7 @@ Copy on one device and paste on the other, with nothing to tap in between. Priva
 - **Android:** [uniflow-clipboard.apk](https://github.com/ujjwalsaxena03/uniflow-clipboard/releases/latest/download/uniflow-clipboard.apk) (Android 10 or newer, 13 or newer works best)
 - **Guide:** [How-to-install.txt](https://github.com/ujjwalsaxena03/uniflow-clipboard/releases/latest/download/How-to-install.txt) (the steps below, in a short file you can send to someone)
 
-Tested on a real Pixel phone and Mac: text, images and files all work in both directions. Other phone brands and Intel Macs haven't been tried yet, so please [open an issue](https://github.com/ujjwalsaxena03/uniflow-clipboard/issues) if something doesn't work on yours.
+Tested on a real Google Pixel 11 and Macbook Air M2: text, images and files all work in both directions. Other phone brands and Intel Macs haven't been tried yet, so please [open an issue](https://github.com/ujjwalsaxena03/uniflow-clipboard/issues) if something doesn't work on yours.
 
 ## Set up
 1. **Mac:** open `Uniflow-Clipboard-Mac.dmg`, drag the app into Applications and open it from there. macOS blocks it the first time: click **Done**, then go to **System Settings → Privacy & Security** and click **Open Anyway**. The Uniflow Clipboard window opens and waits for your phone. Allow anything macOS asks about the local network, the clipboard or incoming connections.
