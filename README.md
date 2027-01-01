@@ -1,8 +1,10 @@
+<img src="docs/icon.png" width="96" alt="Uniflow Clipboard icon: an Android phone and a MacBook with a Wi-Fi signal">
+
 # Uniflow Clipboard
 
 **Copy and paste text, images, files between your Android and Mac.**
 
-Copy on one device and paste on the other, with nothing to tap in between. Private and encrypted, with no account and no cloud: data goes directly between your two devices over the same Wi-Fi or your phone's hotspot.
+Copy on one device and paste on the other, with nothing to tap in between. Private and encrypted: data goes directly between your two devices over Wi-Fi, so both need to be on the same network or on your phone's hotspot.
 
 ![Uniflow Clipboard on Android, in light and dark mode, and on the Mac](docs/screenshots.png)
 
@@ -11,7 +13,7 @@ Copy on one device and paste on the other, with nothing to tap in between. Priva
 - **Android:** [uniflow-clipboard.apk](https://github.com/ujjwalsaxena03/uniflow-clipboard/releases/latest/download/uniflow-clipboard.apk) (Android 10 or newer, 13 or newer works best)
 - **Guide:** [How-to-install.txt](https://github.com/ujjwalsaxena03/uniflow-clipboard/releases/latest/download/How-to-install.txt) (the steps below, in a short file you can send to someone)
 
-So far it has mostly been tested on an Android emulator. Phone brands may behave differently, so please [open an issue](https://github.com/ujjwalsaxena03/uniflow-clipboard/issues) if copies are missed on yours.
+Tested on a real Pixel phone and Mac: text, images and files all work in both directions. Other phone brands and Intel Macs haven't been tried yet, so please [open an issue](https://github.com/ujjwalsaxena03/uniflow-clipboard/issues) if something doesn't work on yours.
 
 ## Set up
 1. **Mac:** open `Uniflow-Clipboard-Mac.dmg`, drag the app into Applications and open it from there. macOS blocks it the first time: click **Done**, then go to **System Settings → Privacy & Security** and click **Open Anyway**. The Uniflow Clipboard window opens and waits for your phone. Allow anything macOS asks about the local network, the clipboard or incoming connections.
@@ -23,17 +25,28 @@ So far it has mostly been tested on an Android emulator. Phone brands may behave
 
 The phone app says **Connected** when it's ready.
 
+The Mac app lives in the menu bar, and its icon also shows in the Dock while its window is open. To keep it in the Dock, right-click that icon and choose **Options → Keep in Dock**. Closing the window is fine, but **Quit** stops copying until you open the app again.
+
 To pair again later, click the Uniflow icon in the Mac's menu bar → **Pair a Phone**, then tap **Connect to a Mac again** in the phone app.
 
 ## Sending files (optional, off at first)
 Each direction has its own switch. Leave them off if Quick Share and AirDrop already work between your phone and Mac. Copied text and images work either way.
 
-- **Phone to Mac:** turn on **Send files from the Share menu** in the phone app. Then tap **Share → Uniflow Clipboard** in any app.
+- **Phone to Mac:** turn on **Send files from the Share menu** in the phone app. Then tap **Share → Uniflow Clipboard** in any app. You can see the progress and cancel while it sends.
 - **Mac to phone:** turn on **Send files to phone** in the Mac window. Then right-click files in Finder → **Send to Phone** (it may be under **Quick Actions** or **Services**), or drag files onto the Uniflow icon in the menu bar.
 
-Files are saved in the other device's Downloads folder. The Mac shows a notification when one arrives, and the phone does too if you turn on **Tell me when a file arrives**. Folders arrive on the phone as a zip. If **Send to Phone** is missing, look in System Settings → Keyboard → Keyboard Shortcuts → Services → Files and Folders.
+Files are saved in the other device's Downloads folder. The Mac shows a notification when one arrives: click **Allow** when macOS asks, the first time. The phone does too if you turn on **Tell me when a file arrives**. Folders arrive on the phone as a zip. If **Send to Phone** is missing, look in System Settings → Keyboard → Keyboard Shortcuts → Services → Files and Folders.
+
+## Updating
+The apps don't update by themselves, so download the latest files from the links above. Your pairing is kept.
+
+1. **Mac:** quit Uniflow from its menu bar icon, then drag the new app into Applications and replace the old one. macOS may ask for **Open Anyway** again.
+2. **Phone:** open the new APK and tap **Update**.
+
+Your version is at the bottom of both apps. What changed in each one is on the [releases page](https://github.com/ujjwalsaxena03/uniflow-clipboard/releases).
 
 ## Good to know
+- **Reconnecting:** this is automatic, but can take up to a minute after the Mac app was closed or the network changed. Opening the phone app makes it quicker.
 - **Different networks:** nothing syncs until both are on the same one. The latest copy is then sent automatically.
 - **Public Wi-Fi:** many of these networks stop devices from reaching each other. Use the hotspot instead.
 - **Passwords:** text that an app marks as private is not sent. Not every app marks it.
@@ -42,7 +55,6 @@ Files are saved in the other device's Downloads folder. The Mac shows a notifica
 - **The paste message:** Android may say "Uniflow Clipboard pasted from your clipboard" after a copy. Turning off **Show clipboard access** in the phone's privacy settings hides it for every app.
 - **Advanced Protection:** if this is on in Android 17, the app cannot notice copies.
 - **The pairing code is a password.** Tap-to-pair sends it encrypted. Anyone who has it on your network can read and change what you copy.
-- **Updating:** update the Mac first, then the phone.
 - **Logs:** the phone app's **Recent activity** and `~/Library/Logs/Uniflow Clipboard.log` on the Mac. Neither contains your text.
 
 The Mac app starts when you log in. Change that from the Uniflow icon → **Open at login**.
@@ -57,6 +69,8 @@ Nothing here needs Xcode or Gradle.
 **Android:** `JAVA_HOME=<a JDK 17> ./android/build.sh` creates `build/uniflow-clipboard.apk`. It needs Android SDK platform 34 and build-tools 35.0.0. Your build is signed with a new key of your own, kept in `build/debug.keystore`, so it can't install over the downloaded app: uninstall that first.
 
 ## How it stays private
+The Accessibility permission technically lets an Android app see what's on the screen. Uniflow uses it only to notice that you copied something, and never saves or sends your screen. It asks for no access to your photos, contacts, messages, camera, microphone or location.
+
 Everything between the devices is encrypted with AES-256-GCM, using a pairing code created on your Mac. Tap-to-pair passes that code over an encrypted exchange (ECDH P-256), and the 6-digit number on both screens shows that nobody is in between. The design has not been independently audited.
 
 ## Credits
