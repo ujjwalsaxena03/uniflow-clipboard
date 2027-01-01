@@ -4,20 +4,19 @@ import ServiceManagement
 
 enum Login {
     /// True for the downloaded app. install.sh starts the app itself, and tests pass options.
-    static let own: Bool = {
-        guard let id = Bundle.main.bundleIdentifier, CommandLine.arguments.count == 1 || opt("--port") == nil, !CommandLine.arguments.contains("--headless") else { return false }
-        return !FileManager.default.fileExists(atPath: NSHomeDirectory() + "/Library/LaunchAgents/\(id).plist")
-    }()
+    static let own = isApp && !FileManager.default.fileExists(atPath: NSHomeDirectory() + "/Library/LaunchAgents/\(Bundle.main.bundleIdentifier!).plist")
+    private static let isApp = Bundle.main.bundleIdentifier != nil && opt("--port") == nil && !CommandLine.arguments.contains("--headless")
     static var on: Bool { SMAppService.mainApp.status == .enabled }
 
     /// Runs first, before anything is created or opened.
     static func prepare() {
-        guard own else { return }
+        guard isApp else { return }
         let path = Bundle.main.bundlePath
         // opened from the disk image, or from a download that macOS runs from a temporary place
-        if path.hasPrefix("/Volumes/") || path.contains("/AppTranslocation/") {
+        if own, path.hasPrefix("/Volumes/") || path.contains("/AppTranslocation/") {
             stop("Move Uniflow Clipboard to Applications first", "Drag it into your Applications folder, then open it from there.")
         }
+        // also when install.sh set it up but the person quit it and opened it again by hand
         let file = NSHomeDirectory() + "/Library/Logs/\(Bundle.main.infoDictionary?["CFBundleName"] as? String ?? "Uniflow Clipboard").log"
         let size = (try? FileManager.default.attributesOfItem(atPath: file)[.size] as? Int) ?? 0
         freopen(file, size > 1_000_000 ? "w" : "a", stdout)

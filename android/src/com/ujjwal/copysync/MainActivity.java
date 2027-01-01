@@ -414,8 +414,11 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         Log2.onChange = () -> runOnUiThread(this::show);
+        Sync.watched = true;
+        Sync live = CopyService.sync;
+        if (live != null) live.wake();      // check the link now, or look for the Mac at once
         show();
     }
-    @Override protected void onPause() { Log2.onChange = null; super.onPause(); }
+    @Override protected void onPause() { Log2.onChange = null; Sync.watched = false; super.onPause(); }
     @Override protected void onDestroy() { stopPairing(); super.onDestroy(); }
 }

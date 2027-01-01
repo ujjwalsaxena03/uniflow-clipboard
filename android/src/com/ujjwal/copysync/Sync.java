@@ -34,9 +34,10 @@ import java.util.function.BooleanSupplier;
 final class Sync {
     /** Marks clips this app wrote, so they are never sent back. */
     static final String FROM_MAC = "CopySync from Mac";
-    private static final int[] WAIT = {2, 3, 5, 8, 13, 20, 30, 60};
+    private static final int[] WAIT = {2, 3, 5, 8, 13, 20, 30};
     static volatile String status = "Copy detection is off";
     static volatile boolean up;      // connected right now
+    static volatile boolean watched; // the app is open, so keep trying without long waits
 
     private static final class Clip {
         final long id = new SecureRandom().nextLong(), at;
@@ -218,7 +219,7 @@ final class Sync {
                 setStatus(code.isEmpty() ? "Enter the pairing code" : "Can't reach your Mac on this network");
                 // with the screen off, wait for it to come on instead of searching
                 boolean on = ctx.getSystemService(PowerManager.class).isInteractive();
-                if (pause(on && !code.isEmpty() ? WAIT[Math.min(fails, WAIT.length - 1)] : 600)) fails = 0; else fails++;
+                if (pause(on && !code.isEmpty() ? watched ? 2 : WAIT[Math.min(fails, WAIT.length - 1)] : 600)) fails = 0; else fails++;
                 continue;
             }
             fails = 0;
