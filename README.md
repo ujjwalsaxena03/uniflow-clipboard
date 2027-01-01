@@ -9,6 +9,7 @@ Copy on one device and paste on the other, with nothing to tap in between. Priva
 ## Download
 - **Mac:** [Uniflow-Clipboard-Mac.dmg](https://github.com/ujjwalsaxena03/uniflow-clipboard/releases/latest/download/Uniflow-Clipboard-Mac.dmg) (macOS 13 or newer, Apple and Intel)
 - **Android:** [uniflow-clipboard.apk](https://github.com/ujjwalsaxena03/uniflow-clipboard/releases/latest/download/uniflow-clipboard.apk) (Android 10 or newer, 13 or newer works best)
+- **Guide:** [How-to-install.txt](https://github.com/ujjwalsaxena03/uniflow-clipboard/releases/latest/download/How-to-install.txt) (the steps below, in a short file you can send to someone)
 
 So far it has mostly been tested on an Android emulator. Phone brands may behave differently, so please [open an issue](https://github.com/ujjwalsaxena03/uniflow-clipboard/issues) if copies are missed on yours.
 

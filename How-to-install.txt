@@ -1,0 +1,26 @@
+UNIFLOW CLIPBOARD
+Copy and paste text, images, files between your Android and Mac.
+
+You need an Android phone (Android 10 or newer, 13 or newer works best), a Mac (macOS 13 or newer), and both on the same Wi-Fi or on the phone's hotspot.
+
+1. ON THE MAC: Uniflow-Clipboard-Mac.dmg
+   - Open the file and drag Uniflow Clipboard into Applications.
+   - Open it from Applications. macOS will block it the first time, because the app isn't registered with Apple. Click Done.
+   - Go to System Settings > Privacy & Security, scroll down, and click Open Anyway. You only do this once.
+   - If macOS asks about the local network or incoming connections, click Allow.
+
+2. ON THE PHONE: uniflow-clipboard.apk
+   - Open the file and tap Install. Allow installing from that app if Android asks.
+   - Open Uniflow Clipboard and tap Connect to my Mac.
+   - Both screens show the same number. Tap Yes, it matches on the phone, then click Connect on the Mac.
+   - Follow the next two steps in the app. If Android says Accessibility is a restricted setting, open App settings, tap the three dots, choose Allow restricted settings, and try again.
+
+That's it. Copy on one and paste on the other.
+
+Sending files is off at first. Turn on its switch in the phone app and in the Mac window.
+
+The Mac app starts when you log in. To change that, click the U icon in the menu bar and choose Open at login.
+
+TO REMOVE IT: in the Mac app, turn off Send files to phone and Open at login, then quit it and move it to the Trash. Uninstall the phone app as usual.
+
+Built by Ujjwal - ujjwalsaxena.com
