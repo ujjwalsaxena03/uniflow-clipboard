@@ -176,6 +176,15 @@ final class Sync: NSObject, NSMenuDelegate {
     func makeMenu() {
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         let m = NSMenu(); m.delegate = self; item!.menu = m
+        // the menus at the top of the screen while the window is open
+        let top = NSMenu(), app = NSMenu(), win = NSMenu(title: "Window")
+        app.addItem(withTitle: "Hide Uniflow Clipboard", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        app.addItem(.separator())
+        app.addItem(withTitle: "Quit Uniflow Clipboard", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        win.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        win.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        for x in [app, win] { let i = NSMenuItem(); i.submenu = x; top.addItem(i) }
+        NSApp.mainMenu = top
         show()
     }
     func show() {
@@ -237,7 +246,7 @@ guard withUnsafePointer(to: &sa, { $0.withMemoryRebound(to: sockaddr.self, capac
 }
 
 let window = MainWindow()
-let sync = Sync(), outbox = Outbox(), opener = Opener()
+let sync = Sync(), outbox = Outbox(), opener = Opener(), arrived = Arrived()
 let slots = DispatchSemaphore(value: 24)
 Thread.detachNewThread {
     while true {
@@ -268,6 +277,7 @@ if CommandLine.arguments.contains("--headless") { RunLoop.main.run() } else {
     app.setActivationPolicy(.accessory)
     app.delegate = opener
     sync.makeMenu()
+    arrived.start()
     outbox.apply()
     Login.firstStart()
     if !model.paired { window.show() }

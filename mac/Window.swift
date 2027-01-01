@@ -156,11 +156,13 @@ final class MainWindow: NSObject, NSWindowDelegate {
             w = n; n.center()
         }
         if !model.paired { pairing.start() }
+        NSApp.setActivationPolicy(.regular)   // in the Dock while the window is open, so it can be kept there
         NSApp.activate(ignoringOtherApps: true)
         w?.makeKeyAndOrderFront(nil)
     }
     func windowWillClose(_ n: Notification) {
         w = nil
+        NSApp.setActivationPolicy(.accessory)   // back to the menu bar only
         if model.paired { pairing.stop() }   // a new Mac keeps waiting for its first phone
     }
 }

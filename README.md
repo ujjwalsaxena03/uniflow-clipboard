@@ -31,7 +31,7 @@ Each direction has its own switch. Leave them off if Quick Share and AirDrop alr
 - **Phone to Mac:** turn on **Send files from the Share menu** in the phone app. Then tap **Share → Uniflow Clipboard** in any app.
 - **Mac to phone:** turn on **Send files to phone** in the Mac window. Then right-click files in Finder → **Send to Phone** (it may be under **Quick Actions** or **Services**), or drag files onto the U icon in the menu bar.
 
-Files are saved in the other device's Downloads folder. Folders arrive on the phone as a zip. If **Send to Phone** is missing, look in System Settings → Keyboard → Keyboard Shortcuts → Services → Files and Folders.
+Files are saved in the other device's Downloads folder. The Mac shows a notification when one arrives, and the phone does too if you turn on **Tell me when a file arrives**. Folders arrive on the phone as a zip. If **Send to Phone** is missing, look in System Settings → Keyboard → Keyboard Shortcuts → Services → Files and Folders.
 
 ## Good to know
 - **Different networks:** nothing syncs until both are on the same one. The latest copy is then sent automatically.

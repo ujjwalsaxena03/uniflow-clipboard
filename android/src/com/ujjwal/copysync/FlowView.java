@@ -5,8 +5,8 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.os.SystemClock;
 import android.view.View;
-import android.view.animation.LinearInterpolator;
 
 /** A phone and a Mac with a wireless signal between them. When connected, it travels both ways. */
 final class FlowView extends View {
@@ -14,8 +14,18 @@ final class FlowView extends View {
     private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF r = new RectF();
     private final float dp;
-    private ValueAnimator clock;
-    private boolean on, busy;
+    private boolean moving;
+    // Not redrawn on every frame: that costs battery, and it slows down a file being sent.
+    private final Runnable tick = new Runnable() {
+        @Override public void run() {
+            if (!moving) return;
+            long loop = on && !oneWay ? 3200 : 1400;
+            t = SystemClock.uptimeMillis() % loop / (float) loop;
+            invalidate();
+            postDelayed(this, oneWay ? 120 : 33);
+        }
+    };
+    private boolean on, busy, oneWay;
     private float t;
 
     FlowView(Context c) {
@@ -36,23 +46,24 @@ final class FlowView extends View {
     }
 
     void set(boolean connected, boolean looking) {
-        if (on == connected && busy == looking && clock != null) return;
+        state(connected, looking, false);
+    }
+    /** Connected, with the signal going only from the phone to the Mac. */
+    void send() { state(true, false, true); }
+
+    private void state(boolean connected, boolean looking, boolean away) {
+        if (on == connected && busy == looking && oneWay == away && moving) return;
         on = connected;
         busy = looking;
+        oneWay = away;
         move();
         invalidate();
     }
 
     private void move() {
-        if (clock != null) clock.cancel();
-        clock = null;
-        if (!(on || busy) || !isShown() || !ValueAnimator.areAnimatorsEnabled()) return;
-        clock = ValueAnimator.ofFloat(0, 1);
-        clock.setDuration(on ? 3200 : 1400);
-        clock.setRepeatCount(ValueAnimator.INFINITE);
-        clock.setInterpolator(new LinearInterpolator());
-        clock.addUpdateListener(a -> { t = (float) a.getAnimatedValue(); invalidate(); });
-        clock.start();
+        removeCallbacks(tick);
+        moving = (on || busy) && isShown() && ValueAnimator.areAnimatorsEnabled();
+        if (moving) post(tick);
     }
 
     @Override public void onVisibilityAggregated(boolean visible) { super.onVisibilityAggregated(visible); move(); }
@@ -74,14 +85,14 @@ final class FlowView extends View {
         logo(c, R.drawable.ic_apple, lid + 52 * dp, top + 45 * dp, 24);
 
         // where the signal is now: 0 to 5 across the six arcs, with a little room at both ends
-        float at = !on ? t * 4.5f - 1 : t < .5f ? t * 2 * 8 - 1.5f : 6.5f - (t * 2 - 1) * 8;
+        float at = !on ? t * 4.5f - 1 : oneWay ? t * 8 - 1.5f : t < .5f ? t * 2 * 8 - 1.5f : 6.5f - (t * 2 - 1) * 8;
         line.setStrokeWidth(3.6f * dp);
         for (int i = 0; i < 6; i++) {
             boolean mac = i > 2;
             float ring = RINGS[mac ? 5 - i : i] * dp, x = mac ? lid - dp : edge + dp, y = top + 45 * dp;
             boolean lit = on || busy && !mac;
             line.setColor(lit ? accent : off);
-            if (lit && clock != null) line.setAlpha((int) (255 * (.28f + .72f * (float) Math.exp(-(i - at) * (i - at) / 1.1f))));
+            if (lit && moving) line.setAlpha((int) (255 * (.28f + .72f * (float) Math.exp(-(i - at) * (i - at) / 1.1f))));
             r.set(x - ring, y - ring, x + ring, y + ring);
             c.drawArc(r, mac ? 142 : -38, 76, false, line);
         }
