@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>com.ujjwal.copysync</string>
+  <key>CFBundleName</key><string>Uniflow Clipboard</string>
+  <key>CFBundleIconFile</key><string>icon</string>
+  <key>CFBundleVersion</key><string>9</string>
+  <key>CFBundleExecutable</key><string>Uniflow Clipboard</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>1.0</string>
+  <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>LSUIElement</key><true/>
+  <key>NSLocalNetworkUsageDescription</key><string>Shares copied text, images and files with your phone on the same network.</string>
+  <key>NSDownloadsFolderUsageDescription</key><string>Saves files you send from your phone, and sends files you choose to your phone.</string>
+  <key>NSDesktopFolderUsageDescription</key><string>Sends files you choose to your phone.</string>
+  <key>NSDocumentsFolderUsageDescription</key><string>Sends files you choose to your phone.</string>
+  <key>NSRemovableVolumesUsageDescription</key><string>Sends files you choose to your phone.</string>
+  <key>NSNetworkVolumesUsageDescription</key><string>Sends files you choose to your phone.</string>
+</dict></plist>

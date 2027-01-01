@@ -1,0 +1,12 @@
+build/
+*.keystore
+*.jks
+pair-code*
+*.apk
+*.dmg
+*.log
+.DS_Store
+# local only
+android/helper/
+design-preview.png
+How to install.txt
