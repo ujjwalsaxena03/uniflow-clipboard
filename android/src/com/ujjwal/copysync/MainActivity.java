@@ -245,6 +245,16 @@ public class MainActivity extends Activity {
         by.setOnClickListener(v -> open(new Intent(Intent.ACTION_VIEW, Uri.parse("https://ujjwalsaxena.com"))));
         TextView version = text(page, "v" + version() + " • last updated: " + UPDATED, 12, R.color.soft, false);
         version.setGravity(Gravity.CENTER);
+        TextView code = text(page, "View on GitHub ↗", 12, R.color.accent, true);
+        LinearLayout.LayoutParams cp = (LinearLayout.LayoutParams) code.getLayoutParams();
+        cp.width = -2;
+        cp.gravity = Gravity.CENTER_HORIZONTAL;
+        code.setMinHeight(dp(44));
+        code.setGravity(Gravity.CENTER);
+        code.setPadding(dp(14), 0, dp(14), 0);
+        code.setBackground(touch(null, 14));
+        code.setContentDescription("View on GitHub. Opens the browser");
+        code.setOnClickListener(v -> open(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/ujjwalsaxena03/uniflow-clipboard"))));
         setContentView(s);
     }
 

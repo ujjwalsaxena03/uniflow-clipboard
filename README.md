@@ -23,13 +23,13 @@ So far it has mostly been tested on an Android emulator. Phone brands may behave
 
 The phone app says **Connected** when it's ready.
 
-To pair again later, click the U icon in the Mac's menu bar → **Pair a Phone**, then tap **Connect to a Mac again** in the phone app.
+To pair again later, click the Uniflow icon in the Mac's menu bar → **Pair a Phone**, then tap **Connect to a Mac again** in the phone app.
 
 ## Sending files (optional, off at first)
 Each direction has its own switch. Leave them off if Quick Share and AirDrop already work between your phone and Mac. Copied text and images work either way.
 
 - **Phone to Mac:** turn on **Send files from the Share menu** in the phone app. Then tap **Share → Uniflow Clipboard** in any app.
-- **Mac to phone:** turn on **Send files to phone** in the Mac window. Then right-click files in Finder → **Send to Phone** (it may be under **Quick Actions** or **Services**), or drag files onto the U icon in the menu bar.
+- **Mac to phone:** turn on **Send files to phone** in the Mac window. Then right-click files in Finder → **Send to Phone** (it may be under **Quick Actions** or **Services**), or drag files onto the Uniflow icon in the menu bar.
 
 Files are saved in the other device's Downloads folder. The Mac shows a notification when one arrives, and the phone does too if you turn on **Tell me when a file arrives**. Folders arrive on the phone as a zip. If **Send to Phone** is missing, look in System Settings → Keyboard → Keyboard Shortcuts → Services → Files and Folders.
 
@@ -45,7 +45,7 @@ Files are saved in the other device's Downloads folder. The Mac shows a notifica
 - **Updating:** update the Mac first, then the phone.
 - **Logs:** the phone app's **Recent activity** and `~/Library/Logs/Uniflow Clipboard.log` on the Mac. Neither contains your text.
 
-The Mac app starts when you log in. Change that from the U icon → **Open at login**.
+The Mac app starts when you log in. Change that from the Uniflow icon → **Open at login**.
 
 To remove it, turn off **Send files to phone** and **Open at login** in the Mac app, quit it and move it to the Trash. Uninstall the app on the phone. If you used `install.sh`, run `uninstall.sh` instead.
 

@@ -102,6 +102,8 @@ struct MainView: View {
                 SwiftUI.Link("Built by Ujjwal ↗", destination: URL(string: "https://ujjwalsaxena.com")!)
                     .font(.system(size: 13, weight: .medium)).foregroundStyle(Ink.accent).tint(Ink.accent)
                 Text("v\(version) • last updated: \(updated)").font(.system(size: 11)).foregroundStyle(Ink.soft)
+                SwiftUI.Link("View on GitHub ↗", destination: URL(string: "https://github.com/ujjwalsaxena03/uniflow-clipboard")!)
+                    .font(.system(size: 11, weight: .medium)).foregroundStyle(Ink.accent).tint(Ink.accent).padding(.top, 2)
             }.frame(maxWidth: .infinity).padding(.top, 22)
         }.padding(.horizontal, 24).padding(.bottom, 20).frame(width: 400).background(Ink.page)
     }
@@ -167,13 +169,28 @@ final class MainWindow: NSObject, NSWindowDelegate {
     }
 }
 
-/// The U from the app icon, for the menu bar.
+/// The app icon in one colour, for the menu bar: a phone in front of a MacBook, with a signal above.
 func menuIcon() -> NSImage {
-    let i = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
-        let p = NSBezierPath(); p.lineWidth = 2; p.lineCapStyle = .round; p.lineJoinStyle = .round
-        p.move(to: NSPoint(x: 4, y: 14)); p.line(to: NSPoint(x: 4, y: 8)); p.appendArc(withCenter: NSPoint(x: 8, y: 8), radius: 4, startAngle: 180, endAngle: 360)
-        p.line(to: NSPoint(x: 12, y: 14.5)); p.move(to: NSPoint(x: 8.8, y: 11.8)); p.line(to: NSPoint(x: 12, y: 15)); p.line(to: NSPoint(x: 15.2, y: 11.8))
-        NSColor.black.setStroke(); p.stroke(); return true
+    let i = NSImage(size: NSSize(width: 22, height: 18), flipped: false) { _ in
+        NSColor.black.set()
+        func box(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ r: CGFloat) { NSBezierPath(roundedRect: NSRect(x: x, y: y, width: w, height: h), xRadius: r, yRadius: r).fill() }
+        box(6, 4, 14, 8, 1.3); box(6, 1, 16, 2, 1)        // MacBook
+        for r in [2.2, 4.8] as [CGFloat] {                             // signal
+            let a = NSBezierPath(); a.lineWidth = 1.4; a.lineCapStyle = .round
+            a.appendArc(withCenter: NSPoint(x: 12, y: 12.1), radius: r, startAngle: 48, endAngle: 132); a.stroke()
+        }
+        let g = NSGraphicsContext.current!; g.compositingOperation = .destinationOut
+        box(0, 0, 8, 14, 2.3); g.compositingOperation = .sourceOver
+        box(0, 1, 7, 12, 1.7)                                      // phone, in front
+        g.compositingOperation = .destinationOut
+        let apple = NSImage(systemSymbolName: "apple.logo", accessibilityDescription: nil)!
+        apple.draw(in: NSRect(x: 11.4, y: 4.9, width: 5.1, height: 6.2), from: .zero, operation: .destinationOut, fraction: 1)
+        let head = NSBezierPath(); head.appendArc(withCenter: NSPoint(x: 3.5, y: 5), radius: 2.3, startAngle: 0, endAngle: 180); head.close(); head.fill()
+        let ears = NSBezierPath(); ears.lineWidth = 0.7; ears.lineCapStyle = .round
+        for s in [-1, 1] as [CGFloat] { ears.move(to: NSPoint(x: 3.5 + s * 1.1, y: 6.8)); ears.line(to: NSPoint(x: 3.5 + s * 1.7, y: 8)) }
+        ears.stroke()
+        g.compositingOperation = .sourceOver
+        return true
     }
     i.isTemplate = true; i.accessibilityDescription = "Uniflow Clipboard"
     return i

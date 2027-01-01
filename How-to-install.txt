@@ -19,7 +19,7 @@ That's it. Copy on one and paste on the other.
 
 Sending files is off at first. Turn on its switch in the phone app and in the Mac window.
 
-The Mac app starts when you log in. To change that, click the U icon in the menu bar and choose Open at login.
+The Mac app starts when you log in. To change that, click the Uniflow icon in the menu bar and choose Open at login.
 
 TO REMOVE IT: in the Mac app, turn off Send files to phone and Open at login, then quit it and move it to the Trash. Uninstall the phone app as usual.
 

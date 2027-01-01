@@ -149,7 +149,7 @@ final class Incoming {
         Intent all = new Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         int id = uri.hashCode(), once = PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT;
         nm.notify(id, new Notification.Builder(ctx, "files")
-                .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                .setSmallIcon(R.drawable.ic_notify)
                 .setContentTitle(name)
                 .setContentText("From your Mac. Tap to open.")
                 .setContentIntent(PendingIntent.getActivity(ctx, id, open, once))

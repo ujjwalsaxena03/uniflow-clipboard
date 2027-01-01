@@ -29,5 +29,5 @@ P
 if [ -n "${NO_START:-}" ]; then exit; fi
 for _ in 1 2 3 4 5; do launchctl bootstrap "gui/$(id -u)" "$PLIST" 2>/dev/null && break; sleep 1; done
 echo
-echo "Uniflow Clipboard is running. Look for the U icon in the menu bar."
+echo "Uniflow Clipboard is running. Look for the Uniflow icon in the menu bar."
 echo "If its window is open, follow it to pair your phone."

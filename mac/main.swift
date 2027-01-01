@@ -174,7 +174,7 @@ final class Sync: NSObject, NSMenuDelegate {
 
     // MARK: menu bar
     func makeMenu() {
-        item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         let m = NSMenu(); m.delegate = self; item!.menu = m
         // the menus at the top of the screen while the window is open
         let top = NSMenu(), app = NSMenu(), win = NSMenu(title: "Window")
@@ -241,7 +241,7 @@ var sa = sockaddr_in(); sa.sin_family = sa_family_t(AF_INET); sa.sin_port = port
 guard withUnsafePointer(to: &sa, { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
     bind(ls, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) } }) == 0, listen(ls, 32) == 0 else {
     log("port \(port) is in use")
-    if Login.own { Login.stop("Uniflow Clipboard can't start", "It may already be running: look for the U icon in the menu bar. If it isn't there, another app is using the connection it needs.") }
+    if Login.own { Login.stop("Uniflow Clipboard can't start", "It may already be running: look for the Uniflow icon in the menu bar. If it isn't there, another app is using the connection it needs.") }
     exit(1)
 }
 
