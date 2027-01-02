@@ -115,8 +115,8 @@ struct MainView: View {
                 row("Pause", "Stops copying between the two until you turn it back on.", Binding(get: { m.paused }, set: { _ in sync.toggle() }))
             }.background(Ink.card, in: RoundedRectangle(cornerRadius: 16)).padding(.top, 18)
             HStack(spacing: 6) {
-                Image(systemName: "lock").foregroundStyle(Ink.accent).accessibilityHidden(true)
-                Text("Private and encrypted. Data is sent over Wi-Fi, so make sure both devices are on the same network.").foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
+                Image(systemName: "info.circle").foregroundStyle(Ink.accent).accessibilityHidden(true)
+                Text("Data is sent over Wi-Fi and is never stored on a server. Make sure both devices are on the same network.").foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
             }.font(.system(size: 12.5)).padding(.top, 14)
             HStack(spacing: 18) {
                 if !busy { Button("Pair a phone") { pairing.start() } }

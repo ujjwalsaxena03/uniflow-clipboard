@@ -241,7 +241,7 @@ public class MainActivity extends Activity {
         lp.topMargin = dp(14);
         page.addView(links, lp);
 
-        note(text(page, "Data is sent over Wi-Fi, lives on your devices and is never stored on a server. Make sure both devices are on the same network.", 14, R.color.soft, false), R.drawable.ic_info, 18)
+        note(text(page, "Data is sent over Wi-Fi and is never stored on a server. Make sure both devices are on the same network.", 14, R.color.soft, false), R.drawable.ic_info, 18)
                 .setPadding(dp(4), dp(14), 0, dp(6));
 
         LinearLayout c = card(page);
