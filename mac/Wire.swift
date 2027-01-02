@@ -25,7 +25,8 @@ final class Link {
     private var txN: UInt64 = 0, rxN: UInt64 = 0
     private let lock = NSLock()
 
-    init(fd: Int32) { self.fd = fd }
+    let near: Bool   // over Bluetooth, which is slow and only for text
+    init(fd: Int32, near: Bool = false) { self.fd = fd; self.near = near }
     deinit { Darwin.close(fd) }   // only once nobody can still be using the number
     func close() { shutdown(fd, SHUT_RDWR) }
 
@@ -61,9 +62,9 @@ final class Link {
         var one: Int32 = 1
         setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, 4)
         setsockopt(fd, SOL_SOCKET, SO_KEEPALIVE, &one, 4)
-        timeout(SO_RCVTIMEO, 3); timeout(SO_SNDTIMEO, 4)
+        timeout(SO_RCVTIMEO, near ? 8 : 3); timeout(SO_SNDTIMEO, near ? 30 : 4)
         let mine = Data((0..<16).map { _ in UInt8.random(in: 0...255) })
-        let end = Date() + 5
+        let end = Date() + (near ? 15 : 5)
         guard write(mine), let theirs = read(16, end) else { return false }
         let psk = SymmetricKey(data: SHA256.hash(data: Data(("copysync-v1:" + code).utf8)))
         func key(_ dir: String) -> SymmetricKey {
@@ -85,7 +86,7 @@ final class Link {
     func receive(limit: Int = maxText + 64, _ end: Date = .distantFuture) -> (Character, Data)? {
         guard let h = read(4, end) else { return nil }
         let n = Int(num(h))
-        guard n > 16, n <= limit, let d = read(n, end == .distantFuture ? Date() + 30 : end),
+        guard n > 16, n <= limit, let d = read(n, end == .distantFuture ? Date() + (near ? 180 : 30) : end),
               let box = try? AES.GCM.SealedBox(nonce: nonce(rxN), ciphertext: d.prefix(n - 16), tag: d.suffix(16)),
               let plain = try? AES.GCM.open(box, using: rx) else { return nil }
         rxN += 1

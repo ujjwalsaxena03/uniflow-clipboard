@@ -1,7 +1,7 @@
 UNIFLOW CLIPBOARD
 Copy and paste text, images, files between your Android and Mac.
 
-You need an Android phone (Android 10 or newer, 13 or newer works best), a Mac (macOS 13 or newer), and both on the same Wi-Fi or on the phone's hotspot.
+You need an Android phone (Android 10 or newer, 13 or newer works best), a Mac (macOS 13 or newer), and both on the same Wi-Fi or on the phone's hotspot for the setup.
 
 1. ON THE MAC: Uniflow-Clipboard-Mac.dmg
    - Open the file and drag Uniflow Clipboard into Applications.
@@ -17,6 +17,10 @@ You need an Android phone (Android 10 or newer, 13 or newer works best), a Mac (
    - Follow the next two steps in the app. If Android says Accessibility is a restricted setting, open App settings, tap the three dots, choose Allow restricted settings, and try again.
 
 That's it. Copy on one and paste on the other.
+
+WITHOUT WI-FI (texts only, Android 12 or newer)
+   - While both are on Wi-Fi, tap Set up Bluetooth in the phone app and tap Allow. Then click Allow on the Mac.
+   - After that, texts can go over Bluetooth when there is no Wi-Fi or hotspot. Images and files still need Wi-Fi or a hotspot.
 
 SENDING FILES
    - Phone to Mac: tap Share in any app and choose Uniflow Clipboard.

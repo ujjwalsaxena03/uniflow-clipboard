@@ -200,7 +200,7 @@ final class Pairing {
                 if (!confirmed || cancelled) throw new IOException("not confirmed");
             }
             put(s, seal(Cipher.ENCRYPT_MODE, key, 2, "ok".getBytes(StandardCharsets.UTF_8)));
-            Sync.prefs(ctx).edit().putString("code", code).putString("host", host).putString("mac", name).apply();
+            Sync.newCode(ctx, code).putString("host", host).putString("mac", name).apply();
             Log2.add("Paired with your Mac");
             show(() -> {
                 state = State.DONE;

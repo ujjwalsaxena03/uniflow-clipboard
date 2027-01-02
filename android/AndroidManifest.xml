@@ -1,12 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.ujjwal.copysync" android:versionCode="12" android:versionName="1.0.4">
+    package="com.ujjwal.copysync" android:versionCode="13" android:versionName="1.0.5">
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Lets a tap on the notification of a received APK open Android's installer. Off until the person allows it, and Android still asks before each install -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Only asked for when "Use Bluetooth when Wi-Fi isn't available" is turned on -->
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <application android:label="Uniflow Clipboard" android:allowBackup="false"
         android:icon="@mipmap/icon" android:theme="@style/Page">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"

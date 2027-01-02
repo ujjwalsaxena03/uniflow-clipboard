@@ -34,11 +34,17 @@ import java.util.Map;
 /** The only screen: the connection, the next step if there is one, and the options. Made to fit without scrolling. */
 public class MainActivity extends Activity {
     private static final Typeface BOLD = Typeface.create("sans-serif-medium", Typeface.NORMAL);
-    private static final String UPDATED = "02 Jan, 2027";      // change with each release, here and in mac/Window.swift
+    private static final String UPDATED = "03 Jan, 2027";      // change with each release, here and in mac/Window.swift
+    private static final String BLUETOOTH = "You can copy texts. Use Wi-Fi or a hotspot for images and files as well.";
     private LinearLayout step, links;
     private FlowView flow;
     private TextView title, sub, log;
-    private Switch notify;
+    private Switch notify, bluetooth;
+    private TextView bluetoothText;
+    private View bluetoothRow, bluetoothLine;
+    private long asked;                 // when the Mac was last told about Bluetooth
+    private boolean inSettings;         // gone to allow Bluetooth there
+    private TextView lastText;          // the smaller text of the last option made
     private Pairing pairing;
     private boolean typing, binding;
     private TextView openText;          // the open row in the last card, if any
@@ -115,7 +121,7 @@ public class MainActivity extends Activity {
         c.setOrientation(LinearLayout.VERTICAL);
         r.addView(c, new LinearLayout.LayoutParams(0, -2, 1));
         text(c, name, 16, R.color.ink, true);
-        text(c, what, 14, R.color.soft, false);
+        lastText = text(c, what, 14, R.color.soft, false);
         Switch s = new Switch(this);
         s.setContentDescription(name);
         // drawn here, because phone makers' own switches can be almost invisible when off
@@ -198,6 +204,18 @@ public class MainActivity extends Activity {
         a.putString(":settings:fragment_args_key", me);      // points out our row on most phones
         open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).putExtra(":settings:fragment_args_key", me).putExtra(":settings:show_fragment_args", a));
     }
+    /** Makes one word of a paragraph green and tappable. */
+    private void link(TextView t, String s, String word, Runnable go) {
+        android.text.SpannableString all = new android.text.SpannableString(s);
+        int at = s.indexOf(word);
+        all.setSpan(new android.text.style.ClickableSpan() {
+            @Override public void onClick(View v) { go.run(); }
+            @Override public void updateDrawState(android.text.TextPaint p) { p.setColor(getColor(R.color.accent)); p.setFakeBoldText(true); }
+        }, at, at + word.length(), 0);
+        t.setText(all);
+        t.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
+        t.setHighlightColor(0);
+    }
     private void open(Intent i) {
         try { startActivity(i); } catch (ActivityNotFoundException | SecurityException e) { Log2.add("This phone has no page for that"); }
     }
@@ -241,15 +259,24 @@ public class MainActivity extends Activity {
         lp.topMargin = dp(14);
         page.addView(links, lp);
 
-        note(text(page, "Data is sent over Wi-Fi and is never stored on a server. Make sure both devices are on the same network.", 14, R.color.soft, false), R.drawable.ic_info, 18)
+        note(text(page, "Data is never stored on a server. Ensure devices are on the same network or connected via Bluetooth.", 14, R.color.soft, false), R.drawable.ic_info, 18)
                 .setPadding(dp(4), dp(14), 0, dp(6));
 
         LinearLayout c = card(page);
         notify = option(c, "Tell me when a file arrives", "Shows a notification you can tap to open the file.");
         notify.setOnCheckedChangeListener((v, on) -> { if (!binding) askToNotify(); });
+        if (Near.offered(this)) {
+            bluetooth = option(c, "Use Bluetooth when Wi-Fi isn't available", BLUETOOTH);
+            bluetoothText = text((ViewGroup) lastText.getParent(), "", 14, R.color.accent, true);
+            bluetoothText.setPadding(0, dp(6), 0, dp(4));
+            bluetoothText.setOnClickListener(v -> bluetoothTap());
+            bluetoothRow = c.getChildAt(c.getChildCount() - 1);
+            bluetoothLine = c.getChildAt(c.getChildCount() - 2);
+            bluetooth.setOnCheckedChangeListener((v, on) -> { if (!binding) setBluetooth(on); });
+        }
 
         log = drawer(c, "Recent activity");
-        drawer(c, "Other apps not opening?").setText("Some high-security apps, like banking apps, may not open due to Uniflow. To fix this, disable Uniflow Clipboard under Accessibility in Settings. You can also set up an accessibility shortcut like volume buttons to quickly toggle Uniflow on or off.");
+        link(drawer(c, "Other apps not opening?"), "Some high-security apps, like banking apps, may not open due to Uniflow. To fix this, disable Uniflow Clipboard under Accessibility ↗ in Settings. You can also set up an accessibility shortcut like volume buttons to quickly toggle Uniflow on or off.", "Accessibility ↗", this::accessibility);
         page.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1));      // keeps the last lines at the bottom
 
         TextView by = text(page, "Built by Ujjwal ↗", 15, R.color.accent, true);
@@ -293,7 +320,71 @@ public class MainActivity extends Activity {
             requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 1);
         } else open(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
     }
-    @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) { show(); }
+    @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
+        if (code == 2 && Near.allowed(this)) { setBluetooth(true); return; }
+        show();
+    }
+
+    private void setBluetooth(boolean on) {
+        SharedPreferences p = Sync.prefs(this);
+        if (on && !Near.allowed(this)) {
+            int asked = p.getInt("askedBluetooth", 0);
+            if (asked < 2) {
+                p.edit().putInt("askedBluetooth", asked + 1).apply();
+                requestPermissions(Near.PERMISSIONS, 2);
+            } else {
+                inSettings = true;
+                open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+            }
+            show();      // off until it is allowed
+            return;
+        }
+        p.edit().putBoolean("bluetooth", on).putBoolean("tellBluetooth", true).apply();
+        Sync.settle(this);
+        Sync live = CopyService.sync;
+        if (live != null) {
+            live.tellBluetooth();
+            asked = android.os.SystemClock.elapsedRealtime();
+            title.postDelayed(this::show, 4100);
+            if (!on && Sync.near) title.postDelayed(live::reset, 500); else live.wake();      // after the Mac has been told
+        }
+        if (on && !Near.radioOn(this)) radio();
+        show();
+    }
+    /** Android asks the person; an app can't turn Bluetooth on by itself. */
+    private void radio() { open(new Intent(android.bluetooth.BluetoothAdapter.ACTION_REQUEST_ENABLE)); }
+
+    /** The next step of the one-time setup, or null once Bluetooth is ready or if it was turned off after that. */
+    private String bluetoothNext() {
+        SharedPreferences p = Sync.prefs(this);
+        boolean done = p.getBoolean("bluetoothDone", false);
+        if (!Near.wanted(this)) return done ? null : "One-time setup needed over Wi-Fi. Set up now ›";
+        if (!Near.radioOn(this)) return "Turn on Bluetooth on your phone ›";
+        switch (p.getString("macBluetooth", "")) {
+            case "ready": return null;
+            case "ask": return "Now click Allow on your Mac";
+            case "denied": return "On your Mac, allow Uniflow in System Settings → Privacy & Security → Bluetooth";
+            case "off": return "Turn on Bluetooth on your Mac";
+            case "switch": return "Turn on Bluetooth in Uniflow on your Mac";
+            default:
+                if (!Sync.up || Sync.near) return "Turn on Bluetooth in Uniflow on your Mac";
+                // the Mac answers at once, unless its version doesn't know about Bluetooth
+                return android.os.SystemClock.elapsedRealtime() - asked < 4000 ? "Now check your Mac" : "Update Uniflow on your Mac to use this";
+        }
+    }
+    private void bluetoothStatus() {
+        SharedPreferences p = Sync.prefs(this);
+        Sync.settle(this);
+        String next = bluetoothNext();
+        bluetoothText.setVisibility(next == null ? View.GONE : View.VISIBLE);
+        if (next != null && !next.contentEquals(bluetoothText.getText())) bluetoothText.setText(next);
+        if (!Sync.watched || !p.getBoolean("bluetoothNews", false)) return;
+        p.edit().remove("bluetoothNews").apply();
+        android.widget.Toast.makeText(this, "You're all set. You can now copy texts without Wi-Fi.", android.widget.Toast.LENGTH_LONG).show();
+    }
+    private void bluetoothTap() {
+        if (!Near.wanted(this)) setBluetooth(true); else if (!Near.radioOn(this)) radio(); else setBluetooth(true);
+    }
 
     private void startPairing() {
         typing = false;
@@ -322,6 +413,7 @@ public class MainActivity extends Activity {
         boolean paired = !p.getString("code", "").isEmpty(), detect = detecting();
         boolean battery = getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()) || p.getBoolean("noBattery", false);
         boolean looking = pairing != null && pairing.state == Pairing.State.SEARCHING;
+        boolean near = Near.wanted(this), radio = near && Near.radioOn(this);
         flow.set(Sync.up && pairing == null, looking);
 
         if (pairing != null || !paired || typing) {
@@ -330,17 +422,24 @@ public class MainActivity extends Activity {
         } else if (!detect) {
             title.setText("Almost there");
             sub.setText("Paired with " + name + ".");
+        } else if (Sync.up && Sync.near) {
+            title.setText("Connected over Bluetooth");
+            sub.setText("You can copy texts. For images and files, connect both devices to the same Wi-Fi or hotspot.");
         } else if (Sync.up) {
             title.setText("Connected");
             sub.setText("Anything you copy is ready to paste on " + name + ", and the other way round.");
         } else {
             title.setText("Waiting for your Mac");
-            sub.setText("It connects by itself when " + name + " is awake and on the same Wi-Fi or hotspot.");
+            sub.setText(!near ? "It connects by itself when " + name + " is awake and on the same Wi-Fi or hotspot."
+                    : radio && !p.getString("macBluetooth", "").equals("ready") ? "Connect both to the same Wi-Fi or hotspot, or turn on Bluetooth in Uniflow on " + name + " too."
+                    : radio ? "Connect both to the same Wi-Fi or hotspot, or keep " + name + " awake and nearby for Bluetooth."
+                    : "Connect both to the same Wi-Fi or hotspot, or turn on Bluetooth to copy texts.");
         }
 
         // rebuilt only when it changes, so taps and typing are never interrupted
         String want = typing ? "type" : pairing != null ? "pair " + pairing.state + pairing.digits + pairing.slow + pairing.macs.size()
-                : !paired ? "start" : !detect ? "detect" : !battery ? "battery" : "";
+                : !paired ? "start" : !detect ? "detect" : !battery ? "battery"
+                : Sync.up && !Sync.near && Near.offered(this) && !near && !p.getBoolean("bluetoothAsked", false) ? "bluetooth" : "";
         if (!want.equals(shown)) {
             shown = want;
             step.removeAllViews();
@@ -350,10 +449,14 @@ public class MainActivity extends Activity {
                 openArrow.setRotation(0);
                 openText = null;
             }
-            if (typing) typeStep(); else if (pairing != null) pairStep(); else if (!paired) startStep(); else if (!detect) detectStep(); else if (!battery) batteryStep();
+            if (typing) typeStep(); else if (pairing != null) pairStep(); else if (!paired) startStep(); else if (!detect) detectStep(); else if (!battery) batteryStep(); else if (want.equals("bluetooth")) bluetoothStep();
+            if (bluetoothRow != null) {      // the card asks the same
+                bluetoothRow.setVisibility(want.equals("bluetooth") ? View.GONE : View.VISIBLE);
+                bluetoothLine.setVisibility(bluetoothRow.getVisibility());
+            }
         }
         // ways to connect, only when they help
-        String ways = !want.isEmpty() ? "" : Sync.up ? "other" : "again";
+        String ways = !want.isEmpty() ? "" : Sync.up ? "other" : near && !radio ? "radio" : "again";
         if (!ways.equals(linked)) {
             linked = ways;
             links.removeAllViews();
@@ -362,6 +465,8 @@ public class MainActivity extends Activity {
                 TextView o = quiet(links, "Connect to a different Mac", false, this::startPairing);
                 o.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
                 o.setPadding(dp(4), 0, dp(8), 0);
+            } else if (ways.equals("radio")) {
+                quiet(links, "Turn on Bluetooth", true, this::radio).setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
             } else if (ways.equals("again")) {
                 quiet(links, "Connect again", true, this::startPairing).setLayoutParams(new LinearLayout.LayoutParams(0, -1, 1));
                 LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -1, 1);
@@ -371,6 +476,7 @@ public class MainActivity extends Activity {
         }
         binding = true;
         notify.setChecked(getSystemService(NotificationManager.class).areNotificationsEnabled());
+        if (bluetooth != null) { bluetooth.setChecked(near); bluetoothStatus(); }
         binding = false;
         String events = Log2.text();
         android.text.SpannableString all = new android.text.SpannableString("Shows today's activity only.\n\n" + (events.isEmpty() ? "Nothing yet." : events));
@@ -435,6 +541,12 @@ public class MainActivity extends Activity {
         button(step, "Allow in the background", true, () -> open(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName()))));
         button(step, "Skip", false, () -> { Sync.prefs(this).edit().putBoolean("noBattery", true).apply(); show(); });
     }
+    /** Asked once, while there is Wi-Fi, because that is the easy time to set it up. */
+    private void bluetoothStep() {
+        say(0, "Want it to work without Wi-Fi too?", "Set up Bluetooth now, and you can still copy texts when there's no Wi-Fi, like on a flight. It's easiest to do while you're on Wi-Fi.");
+        button(step, "Set up Bluetooth", true, () -> { Sync.prefs(this).edit().putBoolean("bluetoothAsked", true).apply(); setBluetooth(true); });
+        button(step, "Skip for now", false, () -> { Sync.prefs(this).edit().putBoolean("bluetoothAsked", true).apply(); show(); });
+    }
     private void typeStep() {
         say(0, "Type the pairing code", "On your Mac, open Uniflow Clipboard and choose Show pairing code.");
         EditText e = new EditText(this);
@@ -453,7 +565,7 @@ public class MainActivity extends Activity {
         button(step, "Save", true, () -> {
             String c = e.getText().toString().replace(" ", "").toLowerCase(Locale.ROOT);
             if (c.length() != 26) { bad.setText("The code has 26 letters and numbers. You typed " + c.length() + "."); return; }
-            Sync.prefs(this).edit().putString("code", c).remove("host").remove("mac").apply();
+            Sync.newCode(this, c).remove("host").remove("mac").apply();
             Log2.add("Pairing code saved");
             Sync live = CopyService.sync;
             if (live != null) live.reset();
@@ -469,6 +581,8 @@ public class MainActivity extends Activity {
         Log2.onChange = () -> runOnUiThread(this::show);
         Sync.watched = true;
         Sync live = CopyService.sync;
+        if (inSettings && Near.allowed(this)) setBluetooth(true);
+        inSettings = false;
         if (live != null) live.wake();      // check the link now, or look for the Mac at once
         show();
     }

@@ -61,10 +61,11 @@ public class CopyService extends AccessibilityService {
         cm = getSystemService(ClipboardManager.class);
         sync = new Sync(getApplicationContext(), () -> ownPopupUntil = SystemClock.uptimeMillis() + 1000);
         screen = new BroadcastReceiver() {
-            @Override public void onReceive(Context c, Intent i) { Sync s = sync; if (s != null) s.wake(); }
+            @Override public void onReceive(Context c, Intent i) { Sync s = sync; if (s != null) s.wake(); Log2.changed(); }
         };
         IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_ON);
         f.addAction(Intent.ACTION_USER_PRESENT);
+        f.addAction(android.bluetooth.BluetoothAdapter.ACTION_STATE_CHANGED);
         registerReceiver(screen, f);
         nets = new ConnectivityManager.NetworkCallback() {
             @Override public void onAvailable(Network n) { Sync s = sync; if (s != null) s.wake(); }

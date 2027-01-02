@@ -4,13 +4,14 @@
   <key>CFBundleIdentifier</key><string>com.ujjwal.copysync</string>
   <key>CFBundleName</key><string>Uniflow Clipboard</string>
   <key>CFBundleIconFile</key><string>icon</string>
-  <key>CFBundleVersion</key><string>15</string>
+  <key>CFBundleVersion</key><string>19</string>
   <key>CFBundleExecutable</key><string>Uniflow Clipboard</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.0.4</string>
+  <key>CFBundleShortVersionString</key><string>1.0.5</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>LSUIElement</key><true/>
   <key>NSLocalNetworkUsageDescription</key><string>Shares copied text, images and files with your phone on the same network.</string>
+  <key>NSBluetoothAlwaysUsageDescription</key><string>Shares copied text with your phone when there is no Wi-Fi.</string>
   <key>NSDownloadsFolderUsageDescription</key><string>Saves files you send from your phone, and sends files you choose to your phone.</string>
   <key>NSDesktopFolderUsageDescription</key><string>Sends files you choose to your phone.</string>
   <key>NSDocumentsFolderUsageDescription</key><string>Sends files you choose to your phone.</string>

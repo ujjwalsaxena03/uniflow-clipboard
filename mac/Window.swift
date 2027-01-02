@@ -12,7 +12,10 @@ final class Model: ObservableObject {
     @Published private(set) var pulse: Pulse?
     @Published var visible = false   // some of the window can be seen
     @Published var connected = false
+    @Published var near = false      // connected over Bluetooth, for text only
     @Published var paused = false
+    @Published var bluetooth = false
+    @Published var bluetoothStep = ""   // what is still missing, if anything
     @Published var sendFiles = false
     @Published var pairing = Pairing.State.off
     @Published var phone = UserDefaults.standard.string(forKey: "phoneName") ?? ""
@@ -92,7 +95,7 @@ private struct Main: ButtonStyle {
     }
 }
 
-private let updated = "02 Jan, 2027"   // change with each release, here and in the phone app's MainActivity
+private let updated = "03 Jan, 2027"   // change with each release, here and in the phone app's MainActivity
 private let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
 
 struct MainView: View {
@@ -112,11 +115,14 @@ struct MainView: View {
                 row("Send files to phone", "Adds Send to Phone to Finder's right-click menu, and lets you drop files on the menu bar icon. Leave it off if you use AirDrop.",
                     Binding(get: { m.sendFiles }, set: { outbox.set($0) }))
                 Ink.line.frame(height: 1).padding(.horizontal, 16)
+                row("Use Bluetooth when Wi-Fi isn't available", "You can copy texts. Use Wi-Fi or a hotspot for images and files as well.",
+                    Binding(get: { m.bluetooth }, set: { bluetooth.here($0) }), next: m.bluetoothStep)
+                Ink.line.frame(height: 1).padding(.horizontal, 16)
                 row("Pause", "Stops copying between the two until you turn it back on.", Binding(get: { m.paused }, set: { _ in sync.toggle() }))
             }.background(Ink.card, in: RoundedRectangle(cornerRadius: 16)).padding(.top, 18)
             HStack(spacing: 6) {
                 Image(systemName: "info.circle").foregroundStyle(Ink.accent).accessibilityHidden(true)
-                Text("Data is sent over Wi-Fi and is never stored on a server. Make sure both devices are on the same network.").foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
+                Text("Data is never stored on a server. Ensure devices are on the same network or connected via Bluetooth.").foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
             }.font(.system(size: 12.5)).padding(.top, 14)
             HStack(spacing: 18) {
                 if !busy { Button("Pair a phone") { pairing.start() } }
@@ -141,8 +147,9 @@ struct MainView: View {
         case .failed(let why): return ("That didn't work", why + " You can try again from the phone.")
         case .off:
             if m.paused { return ("Paused", "Nothing is shared right now.") }
+            if m.connected, m.near { return ("Connected over Bluetooth", "You can copy texts. For images and files, connect both devices to the same Wi-Fi or hotspot.") }
             if m.connected { return ("Connected", "Anything you copy is ready to paste on \(phone), and the other way round.") }
-            return m.paired ? ("Waiting for \(phone)", "It connects by itself when it's on the same Wi-Fi or hotspot.") : ("Connect your phone", "Click Pair a phone to start.")
+            return m.paired ? ("Waiting for \(phone)", "It connects by itself when it's on the same Wi-Fi or hotspot" + (m.bluetooth ? ", or nearby over Bluetooth." : ".")) : ("Connect your phone", "Click Pair a phone to start.")
         }
     }
     @ViewBuilder private var step: some View {
@@ -157,11 +164,12 @@ struct MainView: View {
             Button("Cancel") { pairing.stop() }.buttonStyle(.plain).font(.system(size: 13, weight: .medium)).foregroundStyle(Ink.accent).padding(.top, 10)
         }
     }
-    private func row(_ t: String, _ s: String, _ b: Binding<Bool>) -> some View {
+    private func row(_ t: String, _ s: String, _ b: Binding<Bool>, next: String = "") -> some View {
         HStack(alignment: .center, spacing: 14) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(t).font(.system(size: 14, weight: .semibold)).foregroundStyle(Ink.ink)
+                Text(t).font(.system(size: 14, weight: .semibold)).foregroundStyle(Ink.ink).fixedSize(horizontal: false, vertical: true)
                 Text(s).font(.system(size: 12.5)).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
+                if !next.isEmpty { Text(next).font(.system(size: 12.5, weight: .medium)).foregroundStyle(Ink.accent).fixedSize(horizontal: false, vertical: true).padding(.top, 2) }
             }
             Spacer(minLength: 0)
             Toggle(t, isOn: b).labelsHidden().toggleStyle(.switch).tint(Ink.accent)

@@ -1,8 +1,13 @@
 package com.ujjwal.copysync;
 
+import android.bluetooth.BluetoothSocket;
+import android.os.SystemClock;
+import java.io.BufferedInputStream;
 import java.io.Closeable;
 import java.io.DataInputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.ByteBuffer;
@@ -11,6 +16,9 @@ import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Arrays;
+import java.util.Timer;
+import java.util.TimerTask;
+import java.util.function.BooleanSupplier;
 import javax.crypto.Cipher;
 import javax.crypto.Mac;
 import javax.crypto.spec.GCMParameterSpec;
@@ -31,38 +39,65 @@ final class Channel implements Closeable {
     final String host;
     /** False for the first Mac version, which only does text. */
     boolean modern;
-    private final Socket s = new Socket();
+    /** Over Bluetooth: slow, and only for text. */
+    final boolean near;
+    private final Closeable link;
     private DataInputStream in;
+    private OutputStream out;
     private SecretKeySpec tx, rx;
     private long txN, rxN;
 
-    private Channel(String host) { this.host = host; }
+    private Channel(String host, boolean near, Closeable link) { this.host = host; this.near = near; this.link = link; }
 
     /** Returns only if the other side proved it knows the pairing code. */
     static Channel open(String host, String code, String hello, int connectMs, int replyMs) throws IOException, GeneralSecurityException {
-        Channel c = new Channel(host);
+        Socket s = new Socket();
+        Channel c = new Channel(host, false, s);
         try {
-            c.s.connect(new InetSocketAddress(host, PORT), connectMs);
-            c.s.setSoTimeout(replyMs);
-            c.s.setTcpNoDelay(true);
-            c.in = new DataInputStream(c.s.getInputStream());
-            byte[] theirs = new byte[16], mine = new byte[16];
-            c.in.readFully(theirs);
-            new SecureRandom().nextBytes(mine);
-            byte[] psk = MessageDigest.getInstance("SHA-256").digest(("copysync-v1:" + code).getBytes(StandardCharsets.UTF_8));
-            c.tx = key(psk, "phone>mac", theirs, mine);
-            c.rx = key(psk, "mac>phone", theirs, mine);
-            c.s.getOutputStream().write(mine);
-            c.send('H', hello.getBytes(StandardCharsets.UTF_8));
-            Frame hi = c.receive();
-            if (hi.type != 'H') throw new IOException("unexpected reply");
-            c.modern = new String(hi.data, StandardCharsets.UTF_8).equals("2");
-            c.s.setSoTimeout(hello.equals(BULK) ? 90_000 : 0);   // macOS may be asking about Downloads
+            s.connect(new InetSocketAddress(host, PORT), connectMs);
+            s.setSoTimeout(replyMs);
+            s.setTcpNoDelay(true);
+            c.greet(s.getInputStream(), s.getOutputStream(), code, hello);
+            s.setSoTimeout(hello.equals(BULK) ? 90_000 : 0);   // macOS may be asking about Downloads
             return c;
         } catch (IOException | GeneralSecurityException | RuntimeException e) {
             c.close();
             throw e;
         }
+    }
+
+    /** The same over a Bluetooth socket, which has no time limits of its own. */
+    static Channel near(BluetoothSocket s, Closeable link, String code, BooleanSupplier go) throws IOException, GeneralSecurityException {
+        Channel c = new Channel("", true, link);
+        Timer t = new Timer(true);
+        long end = SystemClock.elapsedRealtime() + 15_000;
+        t.schedule(new TimerTask() { @Override public void run() { if (!go.getAsBoolean() || SystemClock.elapsedRealtime() > end) c.close(); } }, 500, 500);
+        try {
+            s.connect();
+            c.greet(new BufferedInputStream(s.getInputStream(), 8192), s.getOutputStream(), code, SESSION);
+            return c;
+        } catch (IOException | GeneralSecurityException | RuntimeException e) {
+            c.close();
+            throw e;
+        } finally {
+            t.cancel();
+        }
+    }
+
+    private void greet(InputStream from, OutputStream to, String code, String hello) throws IOException, GeneralSecurityException {
+        in = new DataInputStream(from);
+        out = to;
+        byte[] theirs = new byte[16], mine = new byte[16];
+        in.readFully(theirs);
+        new SecureRandom().nextBytes(mine);
+        byte[] psk = MessageDigest.getInstance("SHA-256").digest(("copysync-v1:" + code).getBytes(StandardCharsets.UTF_8));
+        tx = key(psk, "phone>mac", theirs, mine);
+        rx = key(psk, "mac>phone", theirs, mine);
+        out.write(mine);
+        send('H', hello.getBytes(StandardCharsets.UTF_8));
+        Frame hi = receive();
+        if (hi.type != 'H') throw new IOException("unexpected reply");
+        modern = new String(hi.data, StandardCharsets.UTF_8).equals("2");
     }
 
     private static SecretKeySpec key(byte[] psk, String dir, byte[] mac, byte[] phone) throws GeneralSecurityException {
@@ -83,7 +118,7 @@ final class Channel implements Closeable {
     synchronized void send(char type, byte[] data) throws IOException, GeneralSecurityException {
         byte[] plain = ByteBuffer.allocate(1 + data.length).put((byte) type).put(data).array();
         byte[] ct = cipher(Cipher.ENCRYPT_MODE, tx, txN++).doFinal(plain);
-        s.getOutputStream().write(ByteBuffer.allocate(4 + ct.length).putInt(ct.length).put(ct).array());
+        out.write(ByteBuffer.allocate(4 + ct.length).putInt(ct.length).put(ct).array());
     }
 
     /** Only one thread may read. */
@@ -97,6 +132,6 @@ final class Channel implements Closeable {
     }
 
     @Override public void close() {
-        try { s.close(); } catch (IOException ignored) { }
+        try { link.close(); } catch (IOException ignored) { }
     }
 }

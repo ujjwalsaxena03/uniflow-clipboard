@@ -106,7 +106,7 @@ final class Outbox: NSObject, NSWindowDelegate, NSDraggingDestination {
 
     /// Called for a new file, and again whenever the phone connects.
     func offer() {
-        guard let o = now, o.ready, !o.started, let l = sync.link else { return }
+        guard let o = now, o.ready, !o.started, let l = sync.link, !l.near else { return }
         guard l.peer == "3" else { fail(o, "Update Uniflow Clipboard on your phone to receive files"); return }
         sync.reply(l, "F", be(o.id) + be(o.size) + Data(o.name.utf8))
     }

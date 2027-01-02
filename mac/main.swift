@@ -119,13 +119,14 @@ final class Sync: NSObject, NSMenuDelegate {
         guard let p = pending, let l = link else { return }
         let age = UInt64(max(0, Date().timeIntervalSince(p.at)) * 1000)
         if let d = p.image {
+            if l.near { log("an image is waiting for Wi-Fi"); return }
             guard l.peer == "2" || l.peer == "3" else { log("the phone app is too old for images"); pending = nil; return }
             // only an offer; the phone fetches the image over its own connection
             out.async { if !l.send("I", be(p.id) + be(age) + be(UInt64(d.count))) { l.close() } }
         } else {
             out.async { if !l.send("T", be(p.id) + be(age) + Data(p.text.utf8)) { l.close() } }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + (p.image == nil ? 4 : 60)) { [self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + (p.image != nil ? 60 : l.near ? 10 + Double(p.text.utf8.count) / 2000 : 4)) { [self] in
             if pending?.id == p.id, link === l { log("phone did not answer; will resend"); l.close() }
         }
     }
@@ -151,6 +152,7 @@ final class Sync: NSObject, NSMenuDelegate {
         guard link === l else { return }
         switch type {
         case "K": reply(l, "k", Data())
+        case "W": bluetooth.phone(String(decoding: d, as: UTF8.self))
         case "A":
             if d.count == 8 { confirmed(num(d)) }
         case "T":
@@ -218,14 +220,15 @@ final class Sync: NSObject, NSMenuDelegate {
     func show() {
         item?.button?.image = paused ? NSImage(systemSymbolName: "pause.circle", accessibilityDescription: "Uniflow Clipboard, paused") : menuIcon()
         item?.button?.appearsDisabled = link == nil && !paused
-        model.connected = link != nil; model.paused = paused
+        model.connected = link != nil; model.near = link?.near ?? false; model.paused = paused
+        bluetooth.update()
     }
     func menuNeedsUpdate(_ m: NSMenu) {
         m.removeAllItems()
         m.addItem(withTitle: "Open Uniflow Clipboard", action: #selector(open), keyEquivalent: "").target = self
         m.addItem(withTitle: "Pair a Phone…", action: #selector(pair), keyEquivalent: "").target = self
         m.addItem(.separator())
-        m.addItem(withTitle: paused ? "Paused" : link == nil ? "Waiting for your phone" : "Phone connected", action: nil, keyEquivalent: "")
+        m.addItem(withTitle: paused ? "Paused" : link == nil ? "Waiting for your phone" : link!.near ? "Connected over Bluetooth (text only)" : "Phone connected", action: nil, keyEquivalent: "")
         m.addItem(.separator())
         if let f = lastFile { m.addItem(withTitle: "Show \(f.lastPathComponent.prefix(40)) in Finder", action: #selector(reveal), keyEquivalent: "").target = self }
         let f = m.addItem(withTitle: "Send files to phone", action: #selector(files), keyEquivalent: "")
@@ -274,8 +277,21 @@ guard withUnsafePointer(to: &sa, { $0.withMemoryRebound(to: sockaddr.self, capac
 }
 
 let window = MainWindow()
-let sync = Sync(), outbox = Outbox(), opener = Opener(), arrived = Arrived()
+let sync = Sync(), outbox = Outbox(), opener = Opener(), arrived = Arrived(), bluetooth = Bluetooth()
 let slots = DispatchSemaphore(value: 24)
+
+/// Runs one connection until it ends.
+func serve(_ l: Link, _ peer: String) {
+    guard l.handshake(code) else { log("refused \(peer): wrong code or not Uniflow Clipboard"); l.close(); return }
+    if l.peer == "bulk" {
+        if !l.near, !DispatchQueue.main.sync(execute: { sync.paused }) { transfer(l) }
+        l.close(); return
+    }
+    DispatchQueue.main.sync { sync.connected(l, peer) }
+    while let (t, d) = l.receive() { DispatchQueue.main.sync { sync.got(l, t, d) } }
+    l.close()
+    DispatchQueue.main.sync { sync.closed(l) }
+}
 Thread.detachNewThread {
     while true {
         var p = sockaddr_in(); var n = socklen_t(MemoryLayout<sockaddr_in>.size)
@@ -285,16 +301,7 @@ Thread.detachNewThread {
         let peer = String(cString: inet_ntoa(p.sin_addr))
         Thread.detachNewThread {
             defer { slots.signal() }
-            let l = Link(fd: fd)
-            guard l.handshake(code) else { log("refused \(peer): wrong code or not Uniflow Clipboard"); l.close(); return }
-            if l.peer == "bulk" {
-                if !DispatchQueue.main.sync(execute: { sync.paused }) { transfer(l) }
-                l.close(); return
-            }
-            DispatchQueue.main.sync { sync.connected(l, peer) }
-            while let (t, d) = l.receive() { DispatchQueue.main.sync { sync.got(l, t, d) } }
-            l.close()
-            DispatchQueue.main.sync { sync.closed(l) }
+            serve(Link(fd: fd), peer)
         }
     }
 }
@@ -308,6 +315,7 @@ if CommandLine.arguments.contains("--headless") { RunLoop.main.run() } else {
     arrived.start()
     outbox.apply()
     Login.firstStart()
+    bluetooth.start(); bluetooth.show()
     if !model.paired { window.show() }
     app.run()
 }
