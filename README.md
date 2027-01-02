@@ -2,6 +2,9 @@
 
 # Uniflow Clipboard
 
+<!-- change with each release, together with the date in both apps -->
+<sub>[v1.0.5 ↗](https://github.com/ujjwalsaxena03/uniflow-clipboard/releases/latest) • last updated: 03 Jan, 2027 • private and encrypted</sub>
+
 **Copy and paste text, images, files between your Android and Mac.**
 
 Copy on one device and paste on the other, with nothing to tap in between. Private and encrypted: data goes directly between your two devices and is never stored on a server. Both need to be on the same Wi-Fi or on your phone's hotspot. Without either, you can still copy texts over Bluetooth.
