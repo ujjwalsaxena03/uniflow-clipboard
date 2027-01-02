@@ -111,6 +111,10 @@ struct MainView: View {
             Text(head.0).font(.system(size: 24, weight: .semibold)).foregroundStyle(Ink.ink).padding(.top, 14).accessibilityAddTraits(.isHeader)
             Text(head.1).font(.system(size: 14)).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 3)
             step
+            HStack(spacing: 6) {
+                Image(systemName: "info.circle").foregroundStyle(Ink.accent).accessibilityHidden(true)
+                Text("Data is never stored on a server. Ensure devices are on the same network or connected via Bluetooth.").foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
+            }.font(.system(size: 12.5)).padding(.top, 16)
             VStack(alignment: .leading, spacing: 0) {
                 row("Send files to phone", "Adds Send to Phone to Finder's right-click menu, and lets you drop files on the menu bar icon. Leave it off if you use AirDrop.",
                     Binding(get: { m.sendFiles }, set: { outbox.set($0) }))
@@ -119,11 +123,7 @@ struct MainView: View {
                     Binding(get: { m.bluetooth }, set: { bluetooth.here($0) }), next: m.bluetoothStep)
                 Ink.line.frame(height: 1).padding(.horizontal, 16)
                 row("Pause", "Stops copying between the two until you turn it back on.", Binding(get: { m.paused }, set: { _ in sync.toggle() }))
-            }.background(Ink.card, in: RoundedRectangle(cornerRadius: 16)).padding(.top, 18)
-            HStack(spacing: 6) {
-                Image(systemName: "info.circle").foregroundStyle(Ink.accent).accessibilityHidden(true)
-                Text("Data is never stored on a server. Ensure devices are on the same network or connected via Bluetooth.").foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
-            }.font(.system(size: 12.5)).padding(.top, 14)
+            }.background(Ink.card, in: RoundedRectangle(cornerRadius: 16)).padding(.top, 14)
             HStack(spacing: 18) {
                 if !busy { Button("Pair a phone") { pairing.start() } }
                 Button("Show pairing code") { sync.showCode() }

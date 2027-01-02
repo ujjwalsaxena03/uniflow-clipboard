@@ -4,7 +4,7 @@
   <key>CFBundleIdentifier</key><string>com.ujjwal.copysync</string>
   <key>CFBundleName</key><string>Uniflow Clipboard</string>
   <key>CFBundleIconFile</key><string>icon</string>
-  <key>CFBundleVersion</key><string>20</string>
+  <key>CFBundleVersion</key><string>21</string>
   <key>CFBundleExecutable</key><string>Uniflow Clipboard</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>1.0.5</string>
