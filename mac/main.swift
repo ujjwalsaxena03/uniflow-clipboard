@@ -233,7 +233,7 @@ final class Sync: NSObject, NSMenuDelegate {
         if let f = lastFile { m.addItem(withTitle: "Show \(f.lastPathComponent.prefix(40)) in Finder", action: #selector(reveal), keyEquivalent: "").target = self }
         let f = m.addItem(withTitle: "Send files to phone", action: #selector(files), keyEquivalent: "")
         f.target = self; f.state = outbox.on ? .on : .off
-        f.toolTip = "Adds Send to Phone to Finder's right-click menu, and lets you drop files on this icon. Leave it off if you use AirDrop."
+        f.toolTip = "Adds Send to Phone to Finder's right-click menu, and lets you drop files on this icon."
         if Login.own {
             let s = m.addItem(withTitle: "Open at login", action: #selector(atLogin), keyEquivalent: "")
             s.target = self; s.state = Login.on ? .on : .off

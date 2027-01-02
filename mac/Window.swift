@@ -49,8 +49,8 @@ private struct Flow: View {
         }.frame(height: 82).accessibilityHidden(true)
     }
     private func draw(_ g: inout GraphicsContext, _ size: CGSize, _ now: Date) {
-        // phone 36 wide, signal 90, screen 92, and the Mac's base 12 wider on each side
-        let left = size.width / 2 - 115, edge = left + 36, lid = edge + 90, low = 74.0
+        // phone 36 wide, signal 118 with the things in it, screen 92, and the Mac's base 12 wider on each side
+        let left = size.width / 2 - 129, edge = left + 36, lid = edge + 118, low = 74.0
         let thin = StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)
         var d = Path(roundedRect: CGRect(x: left, y: 2, width: 36, height: low - 2), cornerRadius: 8)
         d.move(to: CGPoint(x: left + 14, y: 8)); d.addLine(to: CGPoint(x: left + 22, y: 8))
@@ -85,7 +85,26 @@ private struct Flow: View {
             let strength = lit && !still ? 1 - wave * 0.72 * (1 - exp(-(place - at) * (place - at) / 1.1)) : 1
             g.stroke(arc, with: .color((lit ? Ink.accent : Ink.line).opacity(strength)), style: StrokeStyle(lineWidth: 3.2, lineCap: .round))
         }
+        // an image, text and a file between the two, drawn as in the phone app. They float only while the signal moves
+        let turn = now.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3.2) / 3.2
+        for (i, thing) in Self.things.enumerated() {
+            let bob = still ? 0 : sin(2 * .pi * (turn + Double(i) / 3)) * 2 * wave
+            let c = CGPoint(x: (edge + lid) / 2 + (i == 1 ? 8 : -8), y: 17.5 + 22.5 * Double(i) + bob), k = 13.0 / 24
+            g.fill(Path(ellipseIn: CGRect(x: c.x - 10, y: c.y - 10, width: 20, height: 20)), with: .color(on ? Ink.tint : Ink.card))
+            let p = thing.applying(CGAffineTransform(translationX: c.x - 12 * k, y: c.y - 12 * k).scaledBy(x: k, y: k))
+            g.stroke(p, with: .color(on ? Ink.accent : Ink.soft), style: StrokeStyle(lineWidth: 1, lineCap: .round, lineJoin: .round))
+        }
     }
+    /// In a 24 by 24 square.
+    private static let things: [Path] = {
+        func lines(_ p: inout Path, _ l: [(Double, Double)]) { p.addLines(l.map { CGPoint(x: $0.0, y: $0.1) }) }
+        var image = Path(roundedRect: CGRect(x: 4, y: 4, width: 16, height: 16), cornerRadius: 2), text = Path(), file = Path()
+        lines(&image, [(4.5, 17), (9, 12.5), (12.5, 16), (15, 13.5), (19.5, 18)])
+        image.addEllipse(in: CGRect(x: 14.1, y: 8.6, width: 1.8, height: 1.8))
+        lines(&text, [(5, 7), (5, 5), (19, 5), (19, 7)]); lines(&text, [(12, 5), (12, 19)]); lines(&text, [(9.5, 19), (14.5, 19)])
+        lines(&file, [(14, 3.5), (6, 3.5), (5, 4.5), (5, 19.5), (6, 20.5), (17.5, 20.5), (18.5, 19.5), (18.5, 8), (14, 3.5)]); lines(&file, [(13.5, 3.8), (13.5, 8.5), (18.2, 8.5)])
+        return [image, text, file]
+    }()
 }
 
 private struct Main: ButtonStyle {
@@ -102,6 +121,7 @@ struct MainView: View {
     @ObservedObject var m: Model
     private var phone: String { m.phone.isEmpty ? "your phone" : m.phone }
     private var busy: Bool { m.pairing != .off }
+    private var confirming: Bool { if case .confirm = m.pairing { return true }; return false }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -111,12 +131,18 @@ struct MainView: View {
             Text(head.0).font(.system(size: 24, weight: .semibold)).foregroundStyle(Ink.ink).padding(.top, 14).accessibilityAddTraits(.isHeader)
             Text(head.1).font(.system(size: 14)).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 3)
             step
+            if !confirming {
+                HStack(spacing: 18) {
+                    if !busy { Button("Pair a phone") { pairing.start() } } else if m.pairing == .waiting, m.paired { Button("Cancel") { pairing.stop() } }
+                    Button("Show pairing code") { sync.showCode() }
+                }.buttonStyle(.plain).font(.system(size: 13, weight: .medium)).foregroundStyle(Ink.accent).padding(.top, 12)
+            }
             HStack(spacing: 6) {
                 Image(systemName: "info.circle").foregroundStyle(Ink.accent).accessibilityHidden(true)
                 Text("Data is never stored on a server. Ensure devices are on the same network or connected via Bluetooth.").foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
             }.font(.system(size: 12.5)).padding(.top, 16)
             VStack(alignment: .leading, spacing: 0) {
-                row("Send files to phone", "Adds Send to Phone to Finder's right-click menu, and lets you drop files on the menu bar icon. Leave it off if you use AirDrop.",
+                row("Send files to phone", "Adds Send to Phone to Finder's right-click menu, and lets you drop files on the menu bar icon.",
                     Binding(get: { m.sendFiles }, set: { outbox.set($0) }))
                 Ink.line.frame(height: 1).padding(.horizontal, 16)
                 row("Use Bluetooth when Wi-Fi isn't available", "You can copy texts. Use Wi-Fi or a hotspot for images and files as well.",
@@ -124,10 +150,6 @@ struct MainView: View {
                 Ink.line.frame(height: 1).padding(.horizontal, 16)
                 row("Pause", "Stops copying between the two until you turn it back on.", Binding(get: { m.paused }, set: { _ in sync.toggle() }))
             }.background(Ink.card, in: RoundedRectangle(cornerRadius: 16)).padding(.top, 14)
-            HStack(spacing: 18) {
-                if !busy { Button("Pair a phone") { pairing.start() } }
-                Button("Show pairing code") { sync.showCode() }
-            }.buttonStyle(.plain).font(.system(size: 13, weight: .medium)).foregroundStyle(Ink.accent).padding(.top, 14)
             VStack(spacing: 4) {
                 SwiftUI.Link("Built by Ujjwal ↗", destination: URL(string: "https://ujjwalsaxena.com")!)
                     .font(.system(size: 13, weight: .medium)).foregroundStyle(Ink.accent).tint(Ink.accent)
@@ -162,8 +184,6 @@ struct MainView: View {
                 Button("Connect") { pairing.reply(true) }.buttonStyle(Main())
                 Button("It doesn't match") { pairing.reply(false) }.buttonStyle(.plain).font(.system(size: 13, weight: .medium)).foregroundStyle(Ink.accent)
             }.padding(.top, 16)
-        } else if m.pairing == .waiting, m.paired {
-            Button("Cancel") { pairing.stop() }.buttonStyle(.plain).font(.system(size: 13, weight: .medium)).foregroundStyle(Ink.accent).padding(.top, 10)
         }
     }
     private func row(_ t: String, _ s: String, _ b: Binding<Bool>, next: String = "") -> some View {
