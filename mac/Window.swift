@@ -131,9 +131,11 @@ struct MainView: View {
             VStack(spacing: 4) {
                 SwiftUI.Link("Built by Ujjwal ↗", destination: URL(string: "https://ujjwalsaxena.com")!)
                     .font(.system(size: 13, weight: .medium)).foregroundStyle(Ink.accent).tint(Ink.accent)
-                Text("v\(version) • last updated: \(updated)").font(.system(size: 11)).foregroundStyle(Ink.soft)
-                SwiftUI.Link("View on GitHub ↗", destination: URL(string: "https://github.com/ujjwalsaxena03/uniflow-clipboard")!)
-                    .font(.system(size: 11, weight: .medium)).foregroundStyle(Ink.accent).tint(Ink.accent).padding(.top, 2)
+                HStack(spacing: 4) {   // the same line as in the phone app
+                    SwiftUI.Link("v\(version) ↗", destination: URL(string: "https://github.com/ujjwalsaxena03/uniflow-clipboard")!)
+                        .fontWeight(.medium).foregroundStyle(Ink.accent).tint(Ink.accent).accessibilityLabel("Version \(version). Opens GitHub")
+                    Text("• last updated: \(updated) • private and encrypted").foregroundStyle(Ink.soft)
+                }.font(.system(size: 11)).lineLimit(1)
             }.frame(maxWidth: .infinity).padding(.top, 22)
         }.padding(.horizontal, 24).padding(.bottom, 20).frame(width: 400).background(Ink.page)
     }
