@@ -16,8 +16,13 @@ Copy on one device and paste on the other, with nothing to tap in between. Priva
 Tested on a real Google Pixel 11 and Macbook Air M2: text, images and files all work in both directions. Other phone brands and Intel Macs haven't been tried yet, so please [open an issue](https://github.com/ujjwalsaxena03/uniflow-clipboard/issues) if something doesn't work on yours.
 
 ## Set up
-1. **Mac:** open `Uniflow-Clipboard-Mac.dmg`, drag the app into Applications and open it from there. macOS blocks it the first time: click **Done**, then go to **System Settings → Privacy & Security** and click **Open Anyway**. The Uniflow Clipboard window opens and waits for your phone. Allow anything macOS asks about the local network, the clipboard or incoming connections.
+1. **Mac:** open `Uniflow-Clipboard-Mac.dmg`, drag the app into Applications and open it from there. macOS blocks it the first time: click **Done**, then go to **System Settings → Privacy & Security**, scroll down, click **Open Anyway** and enter your Mac password. The Uniflow Clipboard window opens and waits for your phone. Click **Allow** if macOS asks about the local network, the clipboard or incoming connections. Without these it can't connect or copy.
 2. **Phone:** open `uniflow-clipboard.apk` and install it. Allow installing from that source if asked.
+
+   **If Play Protect blocks it** ("App blocked to protect your device"): it does this to apps from outside the Play Store that use Accessibility. To install it:
+   - Open the **Play Store**, tap your profile picture → **Play Protect** → the gear at the top → turn off **Scan apps with Play Protect**.
+   - Install the APK again.
+   - Go back and **turn Play Protect on again**. It protects your phone from harmful apps, so don't leave it off.
 3. **Pair:** in the phone app, tap **Connect to my Mac**. Both screens show the same number. Tap **Yes, it matches** on the phone and click **Connect** on the Mac.
 4. **Two permissions:** the phone app then shows one step at a time.
    - **Accessibility** lets it notice when you copy. If Android says it's a restricted setting, open **App settings → ⋮ → Allow restricted settings**, then try again.
@@ -27,13 +32,12 @@ The phone app says **Connected** when it's ready.
 
 The Mac app lives in the menu bar, and its icon also shows in the Dock while its window is open. To keep it in the Dock, right-click that icon and choose **Options → Keep in Dock**. Closing the window is fine, but **Quit** stops copying until you open the app again.
 
-To pair again later, click the Uniflow icon in the Mac's menu bar → **Pair a Phone**, then tap **Connect to a Mac again** in the phone app.
+To pair again later, click the Uniflow icon in the Mac's menu bar → **Pair a Phone**, then tap **Connect to a different Mac** or **Connect again** in the phone app.
 
-## Sending files (optional, off at first)
-Each direction has its own switch. Leave them off if Quick Share and AirDrop already work between your phone and Mac. Copied text and images work either way.
+## Sending files
 
-- **Phone to Mac:** turn on **Send files from the Share menu** in the phone app. Then tap **Share → Uniflow Clipboard** in any app. You can see the progress and cancel while it sends.
-- **Mac to phone:** turn on **Send files to phone** in the Mac window. Then right-click files in Finder → **Send to Phone** (it may be under **Quick Actions** or **Services**), or drag files onto the Uniflow icon in the menu bar.
+- **Phone to Mac:** tap **Share → Uniflow Clipboard** in any app. You can see the progress and cancel while it sends. This works even when Accessibility is off.
+- **Mac to phone:** turn on **Send files to phone** in the Mac window (it's off at first). Then right-click files in Finder → **Send to Phone** (it may be under **Quick Actions** or **Services**), or drag files onto the Uniflow icon in the menu bar.
 
 Files are saved in the other device's Downloads folder. The Mac shows a notification when one arrives: click **Allow** when macOS asks, the first time. The phone does too if you turn on **Tell me when a file arrives**. Folders arrive on the phone as a zip. If **Send to Phone** is missing, look in System Settings → Keyboard → Keyboard Shortcuts → Services → Files and Folders.
 
@@ -51,11 +55,12 @@ Your version is at the bottom of both apps. What changed in each one is on the [
 - **Public Wi-Fi:** many of these networks stop devices from reaching each other. Use the hotspot instead.
 - **Passwords:** text that an app marks as private is not sent. Not every app marks it.
 - **Limits:** about 400,000 characters of English (fewer for Hindi or emoji), and images up to 50 MB. Files have no set limit.
+- **Copied photos:** the newest photo from your phone is also kept as a private file on the Mac while it's on the clipboard, so websites get the original and not a much larger copy. It's deleted about 10 minutes after you copy something else.
 - **Copied image files:** copying an image file in Finder does not sync. Open the image and copy it from there.
 - **The paste message:** Android may say "Uniflow Clipboard pasted from your clipboard" after a copy. Turning off **Show clipboard access** in the phone's privacy settings hides it for every app.
 - **Advanced Protection:** if this is on in Android 17, the app cannot notice copies.
 - **The pairing code is a password.** Tap-to-pair sends it encrypted. Anyone who has it on your network can read and change what you copy.
-- **Logs:** the phone app's **Recent activity** and `~/Library/Logs/Uniflow Clipboard.log` on the Mac. Neither contains your text.
+- **Logs:** the phone app's **Recent activity** (today only) and `~/Library/Logs/Uniflow Clipboard.log` on the Mac. Neither contains your text.
 
 The Mac app starts when you log in. Change that from the Uniflow icon → **Open at login**.
 

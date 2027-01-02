@@ -222,8 +222,7 @@ final class Sync {
                 if (pause(on && !code.isEmpty() ? watched ? 2 : WAIT[Math.min(fails, WAIT.length - 1)] : 600)) fails = 0; else fails++;
                 continue;
             }
-            fails = 0;
-            lastFrame = SystemClock.elapsedRealtime();
+            long began = lastFrame = SystemClock.elapsedRealtime();
             ch = c;
             up = true;
             setStatus("Connected to your Mac");
@@ -238,6 +237,10 @@ final class Sync {
             if (running) up = false;
             c.close();
             if (running) Log2.add("Disconnected from your Mac");
+            // A paused Mac hangs up at once. Without a wait, this would reconnect many times a second.
+            if (SystemClock.elapsedRealtime() - began >= 3000) fails = 0;
+            else if (pause(watched ? 2 : WAIT[Math.min(fails, WAIT.length - 1)])) fails = 0;
+            else fails++;
         }
     }
 

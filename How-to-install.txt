@@ -6,18 +6,21 @@ You need an Android phone (Android 10 or newer, 13 or newer works best), a Mac (
 1. ON THE MAC: Uniflow-Clipboard-Mac.dmg
    - Open the file and drag Uniflow Clipboard into Applications.
    - Open it from Applications. macOS will block it the first time, because the app isn't registered with Apple. Click Done.
-   - Go to System Settings > Privacy & Security, scroll down, and click Open Anyway. You only do this once.
-   - If macOS asks about the local network or incoming connections, click Allow.
+   - Go to System Settings > Privacy & Security, scroll down, click Open Anyway and enter your Mac password. You only do this once for each version.
+   - If macOS asks about the local network, the clipboard, incoming connections or notifications, click Allow.
 
 2. ON THE PHONE: uniflow-clipboard.apk
    - Open the file and tap Install. Allow installing from that app if Android asks.
+   - If Play Protect says "App blocked to protect your device": open the Play Store, tap your profile picture > Play Protect > the gear at the top, and turn off Scan apps with Play Protect. Install the file again, then TURN PLAY PROTECT BACK ON. It blocks apps from outside the Play Store that use Accessibility, which Uniflow needs to notice when you copy.
    - Open Uniflow Clipboard and tap Connect to my Mac.
    - Both screens show the same number. Tap Yes, it matches on the phone, then click Connect on the Mac.
    - Follow the next two steps in the app. If Android says Accessibility is a restricted setting, open App settings, tap the three dots, choose Allow restricted settings, and try again.
 
 That's it. Copy on one and paste on the other.
 
-Sending files is off at first. Turn on its switch in the phone app and in the Mac window.
+SENDING FILES
+   - Phone to Mac: tap Share in any app and choose Uniflow Clipboard.
+   - Mac to phone: turn on Send files to phone in the Mac window, then right-click a file and choose Send to Phone.
 
 The Mac app starts when you log in. To change that, click the Uniflow icon in the menu bar and choose Open at login.
 

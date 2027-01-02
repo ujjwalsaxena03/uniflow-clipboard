@@ -145,7 +145,7 @@ final class Outbox: NSObject, NSWindowDelegate, NSDraggingDestination {
         DispatchQueue.main.sync {
             if let why { Self.clean(o); fail(o, why) } else {
                 finish(o)
-                if !o.cancelled { done += 1; log("sent a file (\(o.size / 1024) KB) to the phone"); next() }
+                if !o.cancelled { done += 1; log("sent a file (\(o.size / 1024) KB) to the phone"); model.play(.toPhone); next() }
             }
         }
     }

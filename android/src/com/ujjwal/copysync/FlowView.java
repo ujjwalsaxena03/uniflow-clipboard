@@ -26,6 +26,7 @@ final class FlowView extends View {
         }
     };
     private boolean on, busy, oneWay;
+    boolean things;      // show text, an image and a file floating between the two
     private float t;
 
     FlowView(Context c) {
@@ -37,9 +38,10 @@ final class FlowView extends View {
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);   // the status text says the same
     }
 
-    private void logo(Canvas c, int icon, float x, float y, float size) {
+    private void logo(Canvas c, int icon, float x, float y, float size) { logo(c, icon, x, y, size, R.color.ink); }
+    private void logo(Canvas c, int icon, float x, float y, float size, int color) {
         android.graphics.drawable.Drawable d = getContext().getDrawable(icon).mutate();
-        d.setTint(getContext().getColor(R.color.ink));
+        d.setTint(getContext().getColor(color));
         float h = size * dp / 2;
         d.setBounds(Math.round(x - h), Math.round(y - h), Math.round(x + h), Math.round(y + h));
         d.draw(c);
@@ -70,8 +72,9 @@ final class FlowView extends View {
 
     @Override protected void onDraw(Canvas c) {
         int ink = getContext().getColor(R.color.ink), accent = getContext().getColor(R.color.accent), off = getContext().getColor(R.color.line);
-        // phone 42 wide, signal 98, screen 104, and the Mac's base 14 wider on each side
-        float left = getWidth() / 2f - 129 * dp, top = 6 * dp, low = top + 84 * dp, edge = left + 42 * dp, lid = edge + 98 * dp;
+        // phone 42 wide, signal 98 (or more, with things in it), screen 104, and the Mac's base 14 wider on each side
+        float gap = things ? Math.max(98 * dp, Math.min(128 * dp, getWidth() - 164 * dp)) : 98 * dp;
+        float left = getWidth() / 2f - 80 * dp - gap / 2, top = 6 * dp, low = top + 84 * dp, edge = left + 42 * dp, lid = edge + gap;
         line.setColor(ink);
         line.setStrokeWidth(2.2f * dp);
         r.set(left, top, edge, low);
@@ -97,5 +100,16 @@ final class FlowView extends View {
             c.drawArc(r, mac ? 142 : -38, 76, false, line);
         }
         line.setAlpha(255);
+        if (!things) return;
+        int[] icons = {R.drawable.ic_image, R.drawable.ic_text, R.drawable.ic_file};
+        line.setStyle(Paint.Style.FILL);
+        for (int i = 0; i < 3; i++) {
+            float bob = moving ? (float) Math.sin(2 * Math.PI * (t + i / 3f)) * 2.5f : 0;
+            float x = (edge + lid) / 2 + (i == 1 ? 9 : -9) * dp, y = top + (19 + 26 * i + bob) * dp;
+            line.setColor(getContext().getColor(on ? R.color.tint : R.color.card));
+            c.drawCircle(x, y, 11.5f * dp, line);
+            logo(c, icons[i], x, y, 15, on ? R.color.accent : R.color.soft);
+        }
+        line.setStyle(Paint.Style.STROKE);
     }
 }

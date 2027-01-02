@@ -1,7 +1,10 @@
 package com.ujjwal.copysync;
 
 import android.app.Activity;
+import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.res.AssetFileDescriptor;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
@@ -44,6 +47,15 @@ public class ShareActivity extends Activity {
     private String total = "";
     private volatile Channel ch;
     private volatile boolean cancelled;
+    private long bytes;      // sent so far, in all files
+
+    /** Before 1.0.4 this was a choice, and Android remembers it. Now it is always in the Share menu. */
+    static void always(Context c) {
+        ComponentName me = new ComponentName(c, ShareActivity.class);
+        PackageManager p = c.getPackageManager();
+        if (p.getComponentEnabledSetting(me) != PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
+            p.setComponentEnabledSetting(me, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP);
+    }
 
     private int dp(float n) { return Math.round(n * getResources().getDisplayMetrics().density); }
     private GradientDrawable box(int color, float radius) {
@@ -241,7 +253,7 @@ public class ShareActivity extends Activity {
                 }
                 sent++;
             }
-            Log2.add("SENT " + sent + (sent == 1 ? " file" : " files") + " to your Mac");
+            Log2.add("SENT " + sent + (sent == 1 ? " file" : " files") + " (" + bytes / 1024 + " KB) to your Mac");
             done(sent == 1 ? "It's in your Mac's Downloads folder." : "All " + sent + " files are in your Mac's Downloads folder.", true);
         } catch (Transfer.Refused e) {
             fail(sent, files.size(), e.getMessage());
@@ -263,8 +275,10 @@ public class ShareActivity extends Activity {
             flow.send();
             bar.setIndeterminate(size <= 0);
         });
-        long[] shown = {0};
+        long[] shown = {0}, last = {0};
         Transfer.send(c, new SecureRandom().nextLong(), 0, 'F', size, name, in, n -> {
+            bytes += n - last[0];
+            last[0] = n;
             long now = SystemClock.uptimeMillis();
             if (size <= 0 || now - shown[0] < 100) return;
             shown[0] = now;

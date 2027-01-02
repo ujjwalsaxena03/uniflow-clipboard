@@ -97,7 +97,7 @@ private func file(_ l: Link, _ id: UInt64, _ rawName: String, _ size: UInt64?) -
         // never replaces an existing file
         if renamex_np(part.path, to.path, UInt32(RENAME_EXCL)) == 0 {
             log("saved a file (\(got / 1024) KB) to Downloads")
-            DispatchQueue.main.sync { sync.lastFile = to; arrived.file(to) }
+            DispatchQueue.main.sync { sync.lastFile = to; arrived.file(to); model.play(.toMac) }
             DistributedNotificationCenter.default().post(name: .init("com.apple.DownloadFileFinished"), object: to.path)
             return l.send("A", be(id))
         }

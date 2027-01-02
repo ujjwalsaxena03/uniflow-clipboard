@@ -31,16 +31,19 @@ import android.widget.TextView;
 import java.util.Locale;
 import java.util.Map;
 
-/** The only screen: the connection, the next step if there is one, what the app does, and its options. */
+/** The only screen: the connection, the next step if there is one, and the options. Made to fit without scrolling. */
 public class MainActivity extends Activity {
     private static final Typeface BOLD = Typeface.create("sans-serif-medium", Typeface.NORMAL);
-    private static final String UPDATED = "01 Jan, 2027";      // change with each release, here and in mac/Window.swift
-    private LinearLayout step;
+    private static final String UPDATED = "02 Jan, 2027";      // change with each release, here and in mac/Window.swift
+    private LinearLayout step, links;
     private FlowView flow;
     private TextView title, sub, log;
-    private Switch share, notify;
+    private Switch notify;
     private Pairing pairing;
     private boolean typing, binding;
+    private TextView openText;          // the open row in the last card, if any
+    private View openArrow;
+    private String linked = "none";     // what the connect options were last built for
     private String shown = "none";      // what the step card was last built for
 
     private int dp(float n) { return Math.round(n * getResources().getDisplayMetrics().density); }
@@ -78,11 +81,6 @@ public class MainActivity extends Activity {
         into.addView(v, new LinearLayout.LayoutParams(-1, -2));
         return v;
     }
-    private void heading(ViewGroup into, String s) {
-        TextView v = text(into, s, 15, R.color.soft, true);
-        v.setPadding(dp(4), dp(28), 0, 0);
-        v.setAccessibilityHeading(true);
-    }
     private void button(ViewGroup into, String s, boolean main, Runnable act) {
         TextView v = text(into, s, 16, main ? R.color.on_accent : R.color.accent, true);
         v.setGravity(Gravity.CENTER);
@@ -111,20 +109,6 @@ public class MainActivity extends Activity {
         r.setPadding(dp(18), dp(13), dp(18), dp(13));
         into.addView(r, new LinearLayout.LayoutParams(-1, -2));
         return r;
-    }
-    private void feature(ViewGroup into, int icon, String name, String what) {
-        LinearLayout r = row(into);
-        ImageView i = new ImageView(this);
-        i.setImageResource(icon);
-        i.setImageTintList(ColorStateList.valueOf(getColor(R.color.accent)));
-        i.setBackground(box(R.color.tint, 12));
-        i.setPadding(dp(9), dp(9), dp(9), dp(9));
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(40), dp(40));
-        p.rightMargin = dp(14);
-        r.addView(i, p);
-        LinearLayout c = column(r);
-        text(c, name, 16, R.color.ink, true);
-        text(c, what, 14, R.color.soft, false);
     }
     private Switch option(ViewGroup into, String name, String what) {
         LinearLayout r = row(into), c = new LinearLayout(this);
@@ -162,11 +146,57 @@ public class MainActivity extends Activity {
         r.setOnClickListener(v -> s.toggle());
         return s;
     }
-    private void link(ViewGroup into, String name, Runnable act) {
+    private TextView note(TextView v, int icon, int size) {
+        Drawable d = getDrawable(icon).mutate();
+        d.setTint(getColor(R.color.accent));
+        d.setBounds(0, 0, dp(size), dp(size));
+        v.setCompoundDrawablesRelative(d, null, null, null);
+        v.setCompoundDrawablePadding(dp(8));
+        v.setGravity(Gravity.CENTER_VERTICAL);
+        return v;
+    }
+    /** A row that opens below itself. Opening one closes the other. */
+    private TextView drawer(ViewGroup into, String name) {
         LinearLayout r = row(into);
         r.setBackground(touch(null, 0));
-        r.setOnClickListener(v -> act.run());
-        text(r, name, 16, R.color.ink, false);
+        TextView n = text(r, name, 16, R.color.ink, false);
+        n.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
+        ImageView arrow = new ImageView(this);
+        arrow.setImageResource(R.drawable.ic_down);
+        arrow.setImageTintList(ColorStateList.valueOf(getColor(R.color.soft)));
+        r.addView(arrow, new LinearLayout.LayoutParams(dp(24), dp(24)));
+        TextView body = text(into, "", 14, R.color.soft, false);
+        body.setPadding(dp(18), 0, dp(18), dp(16));
+        body.setVisibility(View.GONE);
+        r.setOnClickListener(v -> {
+            boolean open = body.getVisibility() == View.GONE;
+            if (openText != null) { openText.setVisibility(View.GONE); openArrow.animate().rotation(0); }
+            openText = open ? body : null;
+            openArrow = open ? arrow : null;
+            if (!open) return;
+            body.setVisibility(View.VISIBLE);
+            arrow.animate().rotation(180);
+            body.post(() -> body.requestRectangleOnScreen(new android.graphics.Rect(0, 0, 1, Math.min(body.getHeight(), dp(160)))));
+        });
+        return body;
+    }
+    /** A smaller, quieter button. */
+    private TextView quiet(ViewGroup into, String s, boolean outlined, Runnable act) {
+        TextView v = text(into, s, 15, R.color.accent, true);
+        v.setGravity(Gravity.CENTER);
+        v.setMinHeight(dp(44));
+        v.setPadding(dp(12), 0, dp(12), 0);
+        GradientDrawable edge = null;
+        if (outlined) { edge = box(R.color.page, 14); edge.setStroke(dp(1), getColor(R.color.line)); }
+        v.setBackground(touch(edge, 14));
+        v.setOnClickListener(x -> act.run());
+        return v;
+    }
+    private void accessibility() {
+        String me = new ComponentName(this, CopyService.class).flattenToString();
+        Bundle a = new Bundle();
+        a.putString(":settings:fragment_args_key", me);      // points out our row on most phones
+        open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).putExtra(":settings:fragment_args_key", me).putExtra(":settings:show_fragment_args", a));
     }
     private void open(Intent i) {
         try { startActivity(i); } catch (ActivityNotFoundException | SecurityException e) { Log2.add("This phone has no page for that"); }
@@ -175,86 +205,77 @@ public class MainActivity extends Activity {
     // ---- the page
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        ShareActivity.always(this);
         ScrollView s = new ScrollView(this);
         s.setFitsSystemWindows(true);
         s.setVerticalScrollBarEnabled(false);
+        s.setFillViewport(true);
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(20), dp(18), dp(20), dp(20));
+        page.setPadding(dp(20), dp(14), dp(20), dp(8));
         s.addView(page);
 
         text(page, "Uniflow Clipboard", 17, R.color.ink, true);
-        text(page, "Copy and paste text, images, files between your Android and Mac", 15, R.color.soft, false).setPadding(0, dp(4), 0, 0);
+        text(page, "", 14, R.color.soft, false);
+        TextView about = (TextView) page.getChildAt(1);
+        about.setText("Copy and paste text, images, files between your Android and Mac");
+        about.setMaxLines(1);      // always one line: the letters shrink a little on narrow screens
+        about.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(26)));
+        about.setGravity(Gravity.CENTER_VERTICAL);
+        about.setAutoSizeTextTypeUniformWithConfiguration(dp(8), dp(14), 1, android.util.TypedValue.COMPLEX_UNIT_PX);
         flow = new FlowView(this);
+        flow.things = true;
         LinearLayout.LayoutParams f = new LinearLayout.LayoutParams(-1, dp(98));
-        f.topMargin = dp(26);
+        f.topMargin = dp(18);
         page.addView(flow, f);
         title = text(page, "", 28, R.color.ink, true);
-        title.setPadding(0, dp(18), 0, dp(4));
+        title.setPadding(0, dp(12), 0, dp(2));
         title.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         title.setAccessibilityHeading(true);
         sub = text(page, "", 16, R.color.soft, false);
         step = card(page);
-        ((LinearLayout.LayoutParams) step.getLayoutParams()).topMargin = dp(20);
-        step.setPadding(dp(20), dp(20), dp(20), dp(14));
+        ((LinearLayout.LayoutParams) step.getLayoutParams()).topMargin = dp(16);
+        step.setPadding(dp(20), dp(16), dp(20), dp(10));
+        links = new LinearLayout(this);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(14);
+        page.addView(links, lp);
 
-        TextView safe = text(page, "Private and encrypted. Data is sent over Wi-Fi, so make sure both devices are on the same network.", 14, R.color.soft, false);
-        Drawable lock = getDrawable(R.drawable.ic_lock).mutate();
-        lock.setTint(getColor(R.color.accent));
-        lock.setBounds(0, 0, dp(18), dp(18));
-        safe.setCompoundDrawablesRelative(lock, null, null, null);
-        safe.setCompoundDrawablePadding(dp(8));
-        safe.setGravity(Gravity.CENTER_VERTICAL);
-        safe.setPadding(dp(4), dp(22), 0, 0);
+        note(text(page, "Data is sent over Wi-Fi, lives on your devices and is never stored on a server. Make sure both devices are on the same network.", 14, R.color.soft, false), R.drawable.ic_info, 18)
+                .setPadding(dp(4), dp(14), 0, dp(6));
 
-        heading(page, "What it does");
         LinearLayout c = card(page);
-        feature(c, R.drawable.ic_text, "Texts", "Copy on your phone and paste on your Mac, or the other way round.");
-        feature(c, R.drawable.ic_image, "Images", "Copy a picture on one and paste it on the other.");
-        feature(c, R.drawable.ic_file, "Files", "Send files between your phone and Mac. They're saved in Downloads.");
-
-        heading(page, "Options");
-        c = card(page);
-        share = option(c, "Send files from the Share menu", "Adds Uniflow Clipboard when you tap Share. Leave it off if Quick Share already reaches your Mac.");
-        ComponentName sc = new ComponentName(this, ShareActivity.class);
-        share.setOnCheckedChangeListener((v, on) -> { if (!binding) getPackageManager().setComponentEnabledSetting(sc,
-                on ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP); });
         notify = option(c, "Tell me when a file arrives", "Shows a notification you can tap to open the file.");
         notify.setOnCheckedChangeListener((v, on) -> { if (!binding) askToNotify(); });
 
-        heading(page, "Help");
-        c = card(page);
-        link(c, "Connect to a Mac again", () -> { typing = false; startPairing(); s.smoothScrollTo(0, 0); });
-        link(c, "Type the pairing code instead", () -> { stopPairing(); typing = true; show(); s.smoothScrollTo(0, 0); });
-        link(c, "App settings", () -> open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))));
-        link(c, "Recent activity", () -> log.setVisibility(log.getVisibility() == View.GONE ? View.VISIBLE : View.GONE));
-        log = text(c, "", 13, R.color.soft, false);
-        log.setPadding(dp(18), 0, dp(18), dp(18));
-        log.setVisibility(View.GONE);
+        log = drawer(c, "Recent activity");
+        drawer(c, "Other apps not opening?").setText("Some high-security apps, like banking apps, may not open due to Uniflow. To fix this, disable Uniflow Clipboard under Accessibility in Settings. You can also set up an accessibility shortcut like volume buttons to quickly toggle Uniflow on or off.");
+        page.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1));      // keeps the last lines at the bottom
 
         TextView by = text(page, "Built by Ujjwal ↗", 15, R.color.accent, true);
         LinearLayout.LayoutParams bp = (LinearLayout.LayoutParams) by.getLayoutParams();
         bp.width = -2;
         bp.gravity = Gravity.CENTER_HORIZONTAL;
-        bp.topMargin = dp(16);
-        by.setMinHeight(dp(48));
+        bp.topMargin = dp(8);
+        by.setMinHeight(dp(34));
         by.setGravity(Gravity.CENTER);
         by.setPadding(dp(14), 0, dp(14), 0);
         by.setBackground(touch(null, 14));
         by.setContentDescription("Built by Ujjwal. Opens ujjwalsaxena.com");
         by.setOnClickListener(v -> open(new Intent(Intent.ACTION_VIEW, Uri.parse("https://ujjwalsaxena.com"))));
-        TextView version = text(page, "v" + version() + " • last updated: " + UPDATED, 12, R.color.soft, false);
-        version.setGravity(Gravity.CENTER);
-        TextView code = text(page, "View on GitHub ↗", 12, R.color.accent, true);
-        LinearLayout.LayoutParams cp = (LinearLayout.LayoutParams) code.getLayoutParams();
-        cp.width = -2;
-        cp.gravity = Gravity.CENTER_HORIZONTAL;
-        code.setMinHeight(dp(44));
+        float small = getResources().getConfiguration().screenWidthDp < 390 ? 10.5f : 12;      // one line on narrow phones too
+        LinearLayout foot = new LinearLayout(this);
+        foot.setGravity(Gravity.CENTER);
+        page.addView(foot, new LinearLayout.LayoutParams(-1, -2));
+        TextView code = text(foot, "v" + version() + " ↗", small, R.color.accent, true);
+        code.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
+        code.setMinHeight(dp(30));
         code.setGravity(Gravity.CENTER);
-        code.setPadding(dp(14), 0, dp(14), 0);
-        code.setBackground(touch(null, 14));
-        code.setContentDescription("View on GitHub. Opens the browser");
+        code.setPadding(dp(6), 0, dp(5), 0);
+        code.setBackground(touch(null, 12));
+        code.setContentDescription("Version " + version() + ". Opens GitHub");
         code.setOnClickListener(v -> open(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/ujjwalsaxena03/uniflow-clipboard"))));
+        text(foot, "• last updated: " + UPDATED + " • private and encrypted", small, R.color.soft, false).setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
         setContentView(s);
     }
 
@@ -275,6 +296,7 @@ public class MainActivity extends Activity {
     @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) { show(); }
 
     private void startPairing() {
+        typing = false;
         stopPairing();
         pairing = new Pairing(this, this::show);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -323,13 +345,38 @@ public class MainActivity extends Activity {
             shown = want;
             step.removeAllViews();
             step.setVisibility(want.isEmpty() ? View.GONE : View.VISIBLE);
+            if (!want.isEmpty() && openText != null) {      // so the next step fits on the screen
+                openText.setVisibility(View.GONE);
+                openArrow.setRotation(0);
+                openText = null;
+            }
             if (typing) typeStep(); else if (pairing != null) pairStep(); else if (!paired) startStep(); else if (!detect) detectStep(); else if (!battery) batteryStep();
         }
+        // ways to connect, only when they help
+        String ways = !want.isEmpty() ? "" : Sync.up ? "other" : "again";
+        if (!ways.equals(linked)) {
+            linked = ways;
+            links.removeAllViews();
+            links.setVisibility(ways.isEmpty() ? View.GONE : View.VISIBLE);
+            if (ways.equals("other")) {
+                TextView o = quiet(links, "Connect to a different Mac", false, this::startPairing);
+                o.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
+                o.setPadding(dp(4), 0, dp(8), 0);
+            } else if (ways.equals("again")) {
+                quiet(links, "Connect again", true, this::startPairing).setLayoutParams(new LinearLayout.LayoutParams(0, -1, 1));
+                LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -1, 1);
+                tp.leftMargin = dp(10);
+                quiet(links, "Type pairing code", true, this::typeCode).setLayoutParams(tp);
+            }
+        }
         binding = true;
-        share.setChecked(getPackageManager().getComponentEnabledSetting(new ComponentName(this, ShareActivity.class)) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED);
         notify.setChecked(getSystemService(NotificationManager.class).areNotificationsEnabled());
         binding = false;
-        log.setText(Log2.text().isEmpty() ? "Nothing yet." : "Your text is never shown here.\n\n" + Log2.text());
+        String events = Log2.text();
+        android.text.SpannableString all = new android.text.SpannableString("Shows today's activity only.\n\n" + (events.isEmpty() ? "Nothing yet." : events));
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\([^)\\n]*\\)").matcher(all);
+        while (m.find()) all.setSpan(new android.text.style.RelativeSizeSpan(.85f), m.start(), m.end(), 0);
+        log.setText(all);
     }
 
     // ---- the next step
@@ -341,8 +388,9 @@ public class MainActivity extends Activity {
     private void startStep() {
         say(1, "Pair with your Mac", "Open Uniflow Clipboard on your Mac. Both devices need to be on the same Wi-Fi or hotspot.");
         button(step, "Connect to my Mac", true, this::startPairing);
-        step.addView(new View(this), new LinearLayout.LayoutParams(1, dp(6)));
+        button(step, "Type pairing code", false, this::typeCode);
     }
+    private void typeCode() { stopPairing(); typing = true; show(); }
     private void pairStep() {
         Runnable stop = () -> { stopPairing(); show(); };
         switch (pairing.state) {
@@ -378,12 +426,7 @@ public class MainActivity extends Activity {
     }
     private void detectStep() {
         say(2, "Let it notice when you copy", "Android only allows this through Accessibility. Uniflow Clipboard uses it to spot a copy and for nothing else. It does not record your screen.\n\nIn the list, open Uniflow Clipboard and turn it on.");
-        button(step, "Open Accessibility settings", true, () -> {
-            String me = new ComponentName(this, CopyService.class).flattenToString();
-            Bundle a = new Bundle();
-            a.putString(":settings:fragment_args_key", me);      // points out our row on most phones
-            open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).putExtra(":settings:fragment_args_key", me).putExtra(":settings:show_fragment_args", a));
-        });
+        button(step, "Open Accessibility settings", true, this::accessibility);
         text(step, "If Android says it's a restricted setting, open App settings, tap ⋮ and choose Allow restricted settings. Then come back here.", 14, R.color.soft, false).setPadding(0, dp(16), 0, 0);
         button(step, "App settings", false, () -> open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))));
     }

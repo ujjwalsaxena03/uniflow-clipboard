@@ -1,13 +1,29 @@
 // The Mac window: pairing, the two options and what the app does. It opens by itself until a phone is paired.
 import SwiftUI
 
+/// One short run of the signal: both ways on connecting, or the way something was just copied.
+struct Pulse: Equatable {
+    enum Way { case both, toMac, toPhone }
+    let way: Way, start = Date()
+    var length: Double { way == .both ? 2 : 1 }
+}
+
 final class Model: ObservableObject {
+    @Published private(set) var pulse: Pulse?
+    @Published var visible = false   // some of the window can be seen
     @Published var connected = false
     @Published var paused = false
     @Published var sendFiles = false
     @Published var pairing = Pairing.State.off
     @Published var phone = UserDefaults.standard.string(forKey: "phoneName") ?? ""
     @Published var paired = UserDefaults.standard.bool(forKey: "paired")
+
+    /// Call on the main thread. Does nothing while the window can't be seen.
+    func play(_ way: Pulse.Way) {
+        guard visible, connected else { return }
+        let p = Pulse(way: way); pulse = p
+        DispatchQueue.main.asyncAfter(deadline: .now() + p.length) { [self] in if pulse == p { pulse = nil } }
+    }
 }
 
 private func shade(_ light: UInt32, _ dark: UInt32) -> Color {
@@ -19,16 +35,17 @@ private enum Ink {   // the same colours as the phone app
     static let line = shade(0xDDE3DE, 0x2B3732), accent = shade(0x0B7A5B, 0x5FD3AC), onAccent = shade(0xFFFFFF, 0x06281D), tint = shade(0xE1F0E9, 0x1D3A30)
 }
 
-/// A phone and a Mac with a wireless signal between them. When connected, it travels both ways.
+/// A phone and a Mac with a wireless signal between them. It moves while waiting for a phone, and for a
+/// moment on connecting or copying. Otherwise it is still, because redrawing all the time uses battery.
 private struct Flow: View {
-    let on: Bool, looking: Bool
+    let on: Bool, looking: Bool, visible: Bool, pulse: Pulse?
     @Environment(\.accessibilityReduceMotion) private var still
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: still || !(on || looking))) { time in
-            Canvas { g, size in draw(&g, size, time.date.timeIntervalSinceReferenceDate) }
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: still || !visible || !(looking || on && pulse != nil))) { time in
+            Canvas { g, size in draw(&g, size, time.date) }
         }.frame(height: 82).accessibilityHidden(true)
     }
-    private func draw(_ g: inout GraphicsContext, _ size: CGSize, _ now: Double) {
+    private func draw(_ g: inout GraphicsContext, _ size: CGSize, _ now: Date) {
         // phone 36 wide, signal 90, screen 92, and the Mac's base 12 wider on each side
         let left = size.width / 2 - 115, edge = left + 36, lid = edge + 90, low = 74.0
         let thin = StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)
@@ -48,14 +65,21 @@ private struct Flow: View {
         g.stroke(ears, with: .color(Ink.ink), style: StrokeStyle(lineWidth: 1.1, lineCap: .round))
         g.draw(Text(Image(systemName: "apple.logo")).font(.system(size: 20)).foregroundColor(Ink.ink), at: CGPoint(x: lid + 46, y: 40.5))
         // where the signal is now: 0 to 5 across the six arcs, with a little room at both ends
-        let span = on ? 3.2 : 1.4, t = now.truncatingRemainder(dividingBy: span) / span
-        let at = !on ? t * 4.5 - 1 : t < 0.5 ? t * 2 * 8 - 1.5 : 6.5 - (t * 2 - 1) * 8
+        var at = 0.0, wave = 0.0   // wave: how much of the movement shows, so a pulse fades in and out
+        if on, let p = pulse {
+            let t = min(max(now.timeIntervalSince(p.start) / p.length, 0), 1), there = t * 8 - 1.5
+            at = p.way == .toMac ? there : p.way == .toPhone ? 5 - there : t < 0.5 ? t * 2 * 8 - 1.5 : 6.5 - (t * 2 - 1) * 8
+            wave = min(1, t / 0.15, (1 - t) / 0.15)
+        } else if looking {
+            at = now.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.4) / 1.4 * 4.5 - 1
+            wave = 1
+        }
         for i in 0..<6 {
             let isMac = i > 2, lit = on || looking && isMac, ring = [14.0, 23, 32][isMac ? 5 - i : i]
             let place = on ? Double(i) : Double(5 - i)   // while waiting, the Mac is the one calling out
             var arc = Path()
             arc.addArc(center: CGPoint(x: isMac ? lid - 1 : edge + 1, y: 40), radius: ring, startAngle: .degrees(isMac ? 142 : -38), endAngle: .degrees(isMac ? 218 : 38), clockwise: false)
-            let strength = lit && !still ? 0.28 + 0.72 * exp(-(place - at) * (place - at) / 1.1) : 1
+            let strength = lit && !still ? 1 - wave * 0.72 * (1 - exp(-(place - at) * (place - at) / 1.1)) : 1
             g.stroke(arc, with: .color((lit ? Ink.accent : Ink.line).opacity(strength)), style: StrokeStyle(lineWidth: 3.2, lineCap: .round))
         }
     }
@@ -68,7 +92,7 @@ private struct Main: ButtonStyle {
     }
 }
 
-private let updated = "01 Jan, 2027"   // change with each release, here and in the phone app's MainActivity
+private let updated = "02 Jan, 2027"   // change with each release, here and in the phone app's MainActivity
 private let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
 
 struct MainView: View {
@@ -80,7 +104,7 @@ struct MainView: View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Copy and paste text, images, files between your Android and Mac")
                 .font(.system(size: 13)).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
-            Flow(on: m.connected && !busy, looking: m.pairing == .waiting).padding(.top, 18)
+            Flow(on: m.connected && !busy, looking: m.pairing == .waiting, visible: m.visible, pulse: m.pulse).padding(.top, 18)
             Text(head.0).font(.system(size: 24, weight: .semibold)).foregroundStyle(Ink.ink).padding(.top, 14).accessibilityAddTraits(.isHeader)
             Text(head.1).font(.system(size: 14)).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 3)
             step
@@ -161,9 +185,17 @@ final class MainWindow: NSObject, NSWindowDelegate {
         NSApp.setActivationPolicy(.regular)   // in the Dock while the window is open, so it can be kept there
         NSApp.activate(ignoringOtherApps: true)
         w?.makeKeyAndOrderFront(nil)
+        model.visible = true; model.play(.both)
+        // macOS reports only changes, so also look once: it may have opened where it can't be seen
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [self] in seen() }
+    }
+    func windowDidChangeOcclusionState(_ n: Notification) { seen() }
+    private func seen() {
+        let v = w?.occlusionState.contains(.visible) ?? false
+        if model.visible != v { model.visible = v }
     }
     func windowWillClose(_ n: Notification) {
-        w = nil
+        w = nil; model.visible = false
         NSApp.setActivationPolicy(.accessory)   // back to the menu bar only
         if model.paired { pairing.stop() }   // a new Mac keeps waiting for its first phone
     }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.ujjwal.copysync" android:versionCode="11" android:versionName="1.0.3">
+    package="com.ujjwal.copysync" android:versionCode="12" android:versionName="1.0.4">
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -16,8 +16,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <!-- Off until the person turns it on in the app -->
-        <activity android:name=".ShareActivity" android:exported="true" android:enabled="false"
+        <activity android:name=".ShareActivity" android:exported="true"
             android:label="Uniflow Clipboard" android:excludeFromRecents="true" android:taskAffinity=""
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|fontScale|density|locale|layoutDirection"
             android:theme="@style/Sheet">

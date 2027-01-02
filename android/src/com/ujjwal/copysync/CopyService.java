@@ -22,8 +22,10 @@ import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -40,19 +42,21 @@ public class CopyService extends AccessibilityService {
     private WindowManager wm;
     private ClipboardManager cm;
     private View probe;
-    private int popupId = -1, asked;
-    private final Set<Integer> others = new HashSet<>();   // system windows that are not the popup
+    private int popupId = -1, lates;
+    private final Map<Integer, long[]> asked = new HashMap<>();   // other system windows: times asked, and when last
     private long lastClip = -1, lastLook;
     private String why = "";
     private int tries;
     private final Runnable recheck = () -> { if (popupId == -1) checkPopup(); };
     private final Runnable look = () -> look(true);
+    private final Runnable late = () -> { if (probe == null) look(false); };
 
     @Override protected void onServiceConnected() {
         // Android can connect the service again without ending it first, for example during an update.
         // Two running at once would keep taking the connection from each other.
         if (owner != null) owner.shutDown();
         owner = this;
+        ShareActivity.always(this);
         wm = getSystemService(WindowManager.class);
         cm = getSystemService(ClipboardManager.class);
         sync = new Sync(getApplicationContext(), () -> ownPopupUntil = SystemClock.uptimeMillis() + 1000);
@@ -79,7 +83,14 @@ public class CopyService extends AccessibilityService {
             case AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED:
                 // a second copy while the popup is still up only changes its contents;
                 // it also animates for a moment after a copy, which is not a new copy
-                if (popupId != -1 && e.getWindowId() == popupId && SystemClock.uptimeMillis() - lastLook > 800) popup();
+                if (popupId == -1 || e.getWindowId() != popupId) break;
+                long since = SystemClock.uptimeMillis() - lastLook;
+                if (since > 800) { lates = 0; popup(); }
+                else if (lates < 1 && !ui.hasCallbacks(late)) {
+                    // or it was a new copy, on a slow phone, so look once more when it is quiet
+                    lates++;
+                    ui.postDelayed(late, 850 - since);
+                }
                 break;
             default:
                 checkPopup();
@@ -97,34 +108,39 @@ public class CopyService extends AccessibilityService {
 
     /**
      * Looks for the system's "copied" popup by its fixed id, so this works in every language.
-     * Asking a window for its contents is slow while it animates, so each one is asked only
-     * until it answers, and the popup is then recognised by its window number.
+     * Asking a window for its contents is slow while it animates, so each one is asked a few times
+     * and then only now and again. The popup is then recognised by its window number.
      */
     private void checkPopup() {
         Set<Integer> open = new HashSet<>();
         for (AccessibilityWindowInfo w : getWindows()) {
             int id = w.getId();
             open.add(id);
-            if (popupId != -1 || w.getType() != AccessibilityWindowInfo.TYPE_SYSTEM || others.contains(id)) continue;
+            if (popupId != -1 || w.getType() != AccessibilityWindowInfo.TYPE_SYSTEM) continue;
+            long now = SystemClock.uptimeMillis();
+            long[] a = asked.computeIfAbsent(id, k -> new long[2]);
+            if (a[0] >= 5 && now - a[1] < 2000) continue;   // probably not the popup, but never given up for good
             AccessibilityNodeInfo r = w.getRoot();
             if (r == null || r.getChildCount() == 0) continue;   // not ready yet
             if ("com.android.systemui".contentEquals(r.getPackageName() == null ? "" : r.getPackageName())
                     && !r.findAccessibilityNodeInfosByViewId("com.android.systemui:id/clipboard_ui").isEmpty()) {
                 popupId = id;
                 popup();
-            } else if (++asked > 4) {
-                others.add(id);
-                asked = 0;
+            } else {
+                a[0]++;
+                a[1] = now;
             }
         }
-        others.retainAll(open);
+        asked.keySet().retainAll(open);
         if (!open.contains(popupId)) popupId = -1;
     }
 
     private void popup() {
         long now = SystemClock.uptimeMillis();
-        // right after text arrives from the Mac the popup is ours, so there is nothing to read
-        if (now >= ownPopupUntil) trigger("popup", 0);
+        if (now >= ownPopupUntil) { trigger("popup", 0); return; }
+        // right after something arrives from the Mac the popup is ours, but a copy made in that moment looks the same
+        ui.removeCallbacks(late);
+        ui.postDelayed(late, ownPopupUntil - now + 50);
     }
 
     private void trigger(String reason, int delay) {
@@ -213,7 +229,7 @@ public class CopyService extends AccessibilityService {
         sync.stop();
         sync = null;
         popupId = -1;
-        others.clear();
+        asked.clear();
         Log2.add("Copy detection is off");
     }
 
