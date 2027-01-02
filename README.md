@@ -1,9 +1,7 @@
 <img src="docs/icon.png" width="96" alt="Uniflow Clipboard icon: an Android phone and a MacBook with a Wi-Fi signal">
 
-# Uniflow Clipboard
-
-<!-- change with each release, together with the date in both apps -->
-<sub>[v1.0.5 ↗](https://github.com/ujjwalsaxena03/uniflow-clipboard/releases/latest) • last updated: 03 Jan, 2027 • private and encrypted</sub>
+<!-- change the version and date with each release, together with the date in both apps. They are part of the title so that they sit above its line -->
+# Uniflow Clipboard<br><sub><sub><sup>[v1.0.5 ↗](https://github.com/ujjwalsaxena03/uniflow-clipboard/releases/latest) • last updated: 03 Jan, 2027 • private and encrypted</sup></sub></sub>
 
 **Copy and paste text, images, files between your Android and Mac.**
 
